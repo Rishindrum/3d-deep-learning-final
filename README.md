@@ -4,7 +4,7 @@ Reconstruct a fretting hand and guitar neck in 3D. Compare the HaMeR baseline wi
 
 ## Inputs
 
-Download the two frame archives from the team's shared storage. Extract `guitar_frames.zip` into `data/guitar/` and `checkerboard_frames.zip` into `data/checkerboard/`. Preserve the frame filenames and timestamp manifests. Keep the original videos and model weights outside Git.
+Clone or pull the repository to get the selected frames, contact sheets, and timestamp manifests. Guitar frames are in `data/guitar/frames/`, and calibration frames are in `data/checkerboard/frames/`. Keep the original videos, frame archives, and model weights outside Git.
 
 `measurements.json` records the checkerboard and guitar dimensions. The outer-string spans are initial ruler readings. Both were reported as the same value, so verify the taper before using it for final quantitative results.
 
@@ -28,4 +28,4 @@ Run one real sample end to end using `01_Pilot_index.png`.
 
 Split work into branches `data-geometry`, `optimizer`, and `evaluation`. Merge when each piece runs on the shared pilot, then evaluate the rest of the frames.
 
-See [Presentation preparation](PRESENTATION_PLAN.md) for team milestones and the [string-span diagram](docs/guitar_string_span.png) for guitar measurements.
+See the [team handoff](TEAM_HANDOFF.md) for branch assignments, Codex prompts, and pilot integration. See [Presentation preparation](PRESENTATION_PLAN.md) for later milestones and the [string-span diagram](docs/guitar_string_span.png) for guitar measurements.

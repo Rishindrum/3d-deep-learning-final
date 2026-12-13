@@ -1,0 +1,9 @@
+{
+  "source_video": "IMG_1457.MOV",
+  "inner_corners_columns": 7,
+  "inner_corners_rows": 7,
+  "measured_eight_square_side_inches": 9.875,
+  "nominal_square_size_mm": 31.353125,
+  "square_size_note": "Assumes equal-sized square tiles. The measured side excludes the board border.",
+  "frame_selection": "Visually selected. Automated corner detection and calibration have not been run."
+}

@@ -1,5 +1,22 @@
-# Original footage, extracted frames, weights, and generated outputs
-/data/
+# Keep only the selected frame datasets under data/
+/data/*
+!/data/guitar/
+!/data/checkerboard/
+/data/guitar/*
+/data/checkerboard/*
+!/data/guitar/frames/
+!/data/guitar/timestamps.csv
+!/data/guitar/contact_sheet.jpg
+!/data/checkerboard/frames/
+!/data/checkerboard/timestamps.csv
+!/data/checkerboard/contact_sheet.jpg
+!/data/checkerboard/board.json
+/data/guitar/frames/*
+/data/checkerboard/frames/*
+!/data/guitar/frames/*.png
+!/data/checkerboard/frames/*.png
+
+# Original footage, archives, weights, and generated outputs
 /weights/
 /checkpoints/
 /outputs/

@@ -1,0 +1,16 @@
+file,timestamp_seconds,view
+checkerboard_01.png,1.5,Centered
+checkerboard_02.png,5.0,Shifted right
+checkerboard_03.png,7.5,Angled left
+checkerboard_04.png,9.0,Steeper left angle
+checkerboard_05.png,11.5,Lower left
+checkerboard_06.png,13.5,Lower center
+checkerboard_07.png,15.5,Top tilted back
+checkerboard_08.png,19.5,Strong forward tilt
+checkerboard_09.png,20.5,Moderate forward tilt
+checkerboard_10.png,22.5,Farther from camera
+checkerboard_11.png,25.5,Closer angled view
+checkerboard_12.png,28.5,Steep side angle
+checkerboard_13.png,32.0,Rotated counterclockwise
+checkerboard_14.png,33.0,Rotated clockwise
+checkerboard_15.png,35.5,Centered lower in frame
