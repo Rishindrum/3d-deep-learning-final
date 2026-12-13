@@ -4,12 +4,13 @@ The demo should show how contact-aware refinement changes the HaMeR reconstructi
 
 ## Presentation story
 
-Ask whether the guitar's string and fret layout helps correct a hand reconstruction from one photo. Credit HaMeR as the baseline. The project contribution is registering the guitar, building a contact-aware refinement, and testing it against independently labeled frames.
+Ask whether the guitar's string and fret layout helps recover which contact was played from one photo. Credit HaMeR as the baseline. The project contribution is registering the guitar, building a contact-aware refinement, and testing it against independently labeled frames.
 
 1. Show the original pilot and the HaMeR baseline.
 2. Show the registered grid in the 3D viewer. Explain how it supplies possible contacts and how the image term keeps the hand close to what the camera saw.
-3. Compare the baseline with the refined result. Show pixel error and string/fret matches on the same labeled frames, the sample count, and one failure case.
-4. Explain that one photo leaves hand depth uncertain. Treat string-plane violations as a model-based diagnostic while physical depth and the surface are unvalidated.
+3. Show the controlled test with known hovering and penetrating starts. Report how refinement changed those errors and the image projection.
+4. Compare baseline and refinement on the same real labeled frames. Show string/fret matches, fingertip pixel error, and one failure case. A pose that stops crossing the plane but selects the wrong string illustrates the depth and contact ambiguity.
+5. Explain that one photo leaves hand depth uncertain. Treat string-plane violations as a model-based diagnostic while physical depth and the surface are unvalidated.
 
 | Milestone | Rishindra â€” data and geometry | Teammate 2 â€” optimization | Teammate 3 â€” evaluation and visuals |
 | --- | --- | --- | --- |

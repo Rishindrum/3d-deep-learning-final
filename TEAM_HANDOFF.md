@@ -1,6 +1,8 @@
 # Team handoff
 
-We are comparing HaMeR’s baseline reconstruction of a fretting hand with a contact-aware refinement. The demo should show both reconstructions on the same guitar frame and measure how refinement affects image reprojection, fretboard penetration, and string/fret prediction.
+The goal is to recover the **interaction** from one photo. For this project, that means identifying which string and fret the player presses. HaMeR provides the starting hand. The registered guitar supplies possible contacts and a surface constraint. The experiment tests whether those constraints recover the played contact more reliably while keeping the hand aligned with the image.
+
+The synthetic test uses known hover and penetration offsets to check the optimizer. The real-frame test compares baseline and refined contact predictions against withheld labels. A smaller surface penalty on its own shows that the optimizer followed the constraint. Independent string/fret agreement tests whether it recovered the interaction.
 
 ## Get started
 
@@ -8,7 +10,7 @@ Clone [the repo](https://github.com/Rishindrum/3d-deep-learning-final) or fetch 
 
 ## Message to the team
 
-> Pull the branch with the pilot from https://github.com/Rishindrum/3d-deep-learning-final. The pilot files are already in `outputs/hamer/`. Open the repo in Codex and use your assignment prompt below. Start integration on `01_Pilot_index.png`. Open `combined_viewer.html` in the pilot folder to see the hand and fretboard together.
+> Pull the branch with the pilot from https://github.com/Rishindrum/3d-deep-learning-final. We're testing whether adding guitar contact constraints helps HaMeR recover the played string and fret while staying aligned with the photo. Open the repo in Codex and use your assignment prompt below. Start with `01_Pilot_index.png`. The hand, grid, and `combined_viewer.html` are already in `outputs/hamer/`.
 
 ## Rishindra · data-geometry
 
@@ -18,15 +20,15 @@ The pilot has reviewed camera calibration, an exported HaMeR baseline, and a reg
 
 ## Teammate 2 · optimizer
 
-Start with a small PyTorch example containing a fingertip, a fretboard plane, a target image observation, and candidate string/fret contacts. Implement reprojection, non-penetration, and a candidate-contact term. Test that the synthetic refinement reduces penetration and stays near the image observation. Report the starting and ending errors and loss settings. Then connect the same refinement to the real pilot exports and preserve the baseline coordinate system and joint ordering. Use geometric candidates and image observations to infer contact.
+Start with two small PyTorch cases with known offsets, one hovering above the target string and one below the modeled board. Use separate string-contact and board-collision terms, plus a reprojection term to keep the fingertip near the image observation. Report the before/after distances, pixel error, and loss settings. Then run on the actual pilot, infer contact from the grid and model observations, and preserve the baseline coordinate system and fingertip indices.
 
-> Work on `optimizer`. Read the project handoff and build the reproducible synthetic fingertip refinement first. Print before/after reprojection and penetration. Make the implementation accept the shared pilot inputs when they arrive, and document dependencies and a runnable command. The evaluation labels are held out.
+> Work on `optimizer`. Test the known hovering and penetrating cases, then run the same refinement on the pilot in `outputs/hamer/`. Save the refined pose and inferred string/fret. Document how to reproduce both tests and keep the evaluation labels out of refinement and tuning.
 
 ## Teammate 3 · evaluation
 
 Start with `01_Pilot_index.png` and the three single-note frames `11_String_1_fret_1.png`, `12_String_1_fret_3.png`, and `13_String_1_fret_2.png`. Inspect the frames to record the fretting finger, string, and fret where visible. Record a 2D fingertip reference where it can be annotated reliably. Use filenames as cues and record uncertainty for ambiguous labels. Build a side-by-side baseline/refined overlay and paired metrics with clearly marked placeholder predictions. Prepare a slide outline and results table.
 
-> Work on `evaluation`. Read the project handoff, label the four single-note images, and build a runnable overlay and metrics tool using placeholder predictions. Document the inputs and commands. Report reprojection error in pixels, penetration in millimeters, and string/fret accuracy on confidently labeled contacts. Report the sample count for each metric.
+> Work on `evaluation`. Label the pilot and three single-note frames independently and record uncertainty. Build a runnable before/after overlay and compare string/fret correctness and visible fingertip pixel error. Apply the same geometric contact-reading rule to both poses. Report the eligible sample count and one failure case. Synthetic or placeholder predictions should be labeled explicitly.
 
 ## Pilot exchange
 
@@ -44,6 +46,6 @@ Start with `01_Pilot_index.png` and the three single-note frames `11_String_1_fr
 
 Use the original PNG filename as the sample ID. Pilot pixels are measured from the top-left of the original distorted image. The 3D values are millimeters in the OpenCV camera frame with x right, y down, and z away from the camera. Number strings 1 through 6 from high E to low E. The current geometry models a flat string plane. Its signed distances are useful for debugging. Physical penetration measurements require the surface below the strings and a hand depth check. Keep the evaluation labels separate from optimizer inputs.
 
-The evaluator opens the original single-note image and records the played string and fret, the finger if visible, and the visible fingertip pixel if it can be located confidently. The optimizer uses HaMeR's prediction and the grid without these answers. Once baseline and refined predictions are saved, compare their string/fret choices and their pixel distances to the independent label on the same frames. Mark ambiguities and report the count per metric. With one view, use plane violations as a model-based diagnostic. Physical penetration requires independent depth and surface validation.
+The evaluator opens the original single-note image and records the played string and fret, the finger if visible, and the visible fingertip pixel if it can be located confidently. The optimizer uses HaMeR's prediction and the grid without these answers. Once baseline and refined poses are saved, apply the same candidate-reading rule to both using the same fingertip and grid. Compare the resulting string/fret predictions and pixel errors on the same eligible frames. Report any contact selected internally by the optimizer separately if it differs from the contact read from the final pose. Mark ambiguities and report the count per metric. With one view, plane violations are a model-based diagnostic. Physical penetration requires independent depth and surface validation.
 
 The pilot folder is the first complete export. Other frame directories are pending until both the baseline and the per-frame fretboard are available. Use `06_Empty_fretboard` as a geometry control. Run baseline and refinement on the pilot and check the projected grid and fingertip alignment together before processing the remaining usable frames.

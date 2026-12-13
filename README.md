@@ -1,6 +1,13 @@
 # Contact-aware guitar hand reconstruction
 
-Reconstruct a fretting hand and guitar neck in 3D. Compare the HaMeR baseline with contact-aware refinement, including fingertip placement and penetration into the fretboard.
+**Can the guitar's geometry help us recover which string and fret a player is pressing from one photo?** HaMeR gives us the initial 3D hand. Two poses can look similar in the photo while placing the fingertip on different strings, above the string, or through the modeled board. Our contribution is to register the guitar and refine the hand using the possible string/fret contacts, the board surface model, and the original image alignment.
+
+We test the refinement in two ways:
+
+- **Controlled 3D test.** Start with known hovering and penetration errors. Measure how the refinement changes those errors and the fingertip's projected position.
+- **Real guitar frames.** Compare baseline and refined string/fret predictions against independently labeled frames. Use the same rule to read a contact from each pose, and report fingertip pixel error and the number of eligible frames. Report cases where the pose looks more plausible but selects the wrong contact.
+
+The string is the contact target. The surface below it is the collision boundary. Distances to the current estimated string plane describe the model's geometry. A physical depth claim would require an independently validated hand position and board surface. See [the team handoff](TEAM_HANDOFF.md) for the shared experiment and each person's role.
 
 ## Inputs
 
@@ -53,7 +60,7 @@ Run one real sample end to end using `01_Pilot_index.png`.
 | --- | --- |
 | Data and geometry | Detect checkerboard corners, fit camera intrinsics and check reprojection error. Run HaMeR on the pilot, then overlay registered fret and string lines. |
 | Optimization | Build a synthetic plane and fingertip case, then refine the real pilot using reprojection, non-penetration, and contact terms. |
-| Evaluation | Start with a placeholder prediction and build a before/after overlay plus reprojection, penetration, and fret/string metrics. Label the pilot and the three single-note frames. |
+| Evaluation | Label the pilot and three single-note frames independently. Compare string/fret matches and pixel error on paired baseline and refined results. Report estimated-plane distances as diagnostics. |
 
 ## Pilot data contract
 
