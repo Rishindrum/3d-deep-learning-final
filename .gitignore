@@ -1,0 +1,22 @@
+# Original footage, extracted frames, weights, and generated outputs
+/data/
+/weights/
+/checkpoints/
+/outputs/
+/runs/
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.[mM]4[vV]
+*.[zZ][iI][pP]
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Local Python files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env

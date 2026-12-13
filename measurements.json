@@ -1,0 +1,19 @@
+{
+  "guitar": {
+    "model": "Yamaha FG800J",
+    "scale_length_mm": 634,
+    "nominal_nut_width_mm": 43,
+    "fingerboard_radius_mm": 400,
+    "outer_string_span_nut_mm": 28.575,
+    "outer_string_span_fret_12_mm": 28.575,
+    "outer_string_span_status": "Provisional ruler readings. Both were reported as 1 1/8 inch. Recheck both transverse measurements before treating the fretboard taper as measured."
+  },
+  "checkerboard": {
+    "source_video": "IMG_1457.MOV",
+    "inner_corners_columns": 7,
+    "inner_corners_rows": 7,
+    "measured_eight_square_side_inches": 9.875,
+    "nominal_square_size_mm": 31.353125,
+    "status": "Frames visually selected. Intrinsics, distortion, and calibration reprojection error are pending."
+  }
+}
