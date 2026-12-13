@@ -2,6 +2,15 @@
 
 The demo should show how contact-aware refinement changes the HaMeR reconstruction on a guitar fretboard. Use one single-note pilot to integrate the pipeline, then evaluate the remaining usable frames.
 
+## Presentation story
+
+Ask whether the guitar's string and fret layout helps correct a hand reconstruction from one photo. Credit HaMeR as the baseline. The project contribution is registering the guitar, building a contact-aware refinement, and testing it against independently labeled frames.
+
+1. Show the original pilot and the HaMeR baseline.
+2. Show the registered grid in the 3D viewer. Explain how it supplies possible contacts and how the image term keeps the hand close to what the camera saw.
+3. Compare the baseline with the refined result. Show pixel error and string/fret matches on the same labeled frames, the sample count, and one failure case.
+4. Explain that one photo leaves hand depth uncertain. Treat string-plane violations as a model-based diagnostic while physical depth and the surface are unvalidated.
+
 | Milestone | Rishindra â€” data and geometry | Teammate 2 â€” optimization | Teammate 3 â€” evaluation and visuals |
 | --- | --- | --- | --- |
 | Start now | Share the repo with the selected frames included. Detect checkerboard corners, fit intrinsics, and run HaMeR on the pilot. Recheck the guitar's provisional measurements and register the fretboard in the pilot. | Build a runnable PyTorch test with an offset or penetrating fingertip and a fretboard plane. Implement reprojection and non-penetration, then add candidate-contact loss. | Label the pilot and three single-note frames. Build the overlay and metrics with placeholder predictions. Create a slide outline and results table. |

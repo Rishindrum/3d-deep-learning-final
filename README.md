@@ -6,9 +6,46 @@ Reconstruct a fretting hand and guitar neck in 3D. Compare the HaMeR baseline wi
 
 Clone or pull the repository to get the selected frames, contact sheets, and timestamp manifests. Guitar frames are in `data/guitar/frames/`, and calibration frames are in `data/checkerboard/frames/`. Keep the original videos, frame archives, and model weights outside Git.
 
-`measurements.json` records the checkerboard and guitar dimensions. The outer-string spans are initial ruler readings. Both were reported as the same value, so verify the taper before using it for final quantitative results.
+`measurements.json` records the checkerboard and guitar dimensions. Repeat ruler readings gave outer-string spans of about 36 mm at the nut and 43.5 mm at the 12th fret. Reported low-E string-to-board distances still need their units and endpoints confirmed.
+
+## Check the camera calibration
+
+From the repo root in PowerShell, run:
+
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install opencv-python-headless
+& .\.venv\Scripts\python.exe .\scripts\calibrate_camera.py --exclude checkerboard_13.png --output outputs/calibration-reviewed
+```
+
+The script checks both timestamp manifests and verifies that the frames decode at a common resolution. It fits the checkerboard intrinsics and saves overall and per-frame RMS reprojection error, the camera matrix, and named distortion coefficients in `outputs/calibration-reviewed/camera.json`. Check the detected-corner overlays in the output directory's `corners/` folder. The command above excludes `checkerboard_13.png` because its overlay showed detections on the outer border. The detector also missed views 08 and 09 on OpenCV 5.1.0. The remaining 12 views gave 0.262 px fit RMS and 0.280 px leave-one-view-out RMS with a separately fitted pose for each held-out view.
+
+Confirm that both videos used the same phone lens, zoom, and capture mode. Matching resolutions alone cannot establish this. Validate transfer to the guitar footage by projecting the fitted fretboard grid into the original pilot image and checking alignment with the visible fret wires and strings. Use the empty fretboard frame to identify landmarks, and verify their positions again on the pilot.
 
 ## First integration target
+
+To reproduce the pilot fretboard alignment from the repo root in PowerShell:
+
+```powershell
+& .\.venv\Scripts\python.exe -m pip install scipy
+& .\.venv\Scripts\python.exe .\scripts\register_pilot_fretboard.py --spans-mm 36 43.5
+```
+
+The script uses the reviewed camera calibration and the visible outer-string and fret-wire intersections in `docs/pilot_fretboard_landmarks.json`. It saves an overlay and `fretboard.json` in `outputs/hamer/01_Pilot_index/`. By default it estimates both outer-string spans from the pilot image. To use ruler measurements, add `--spans-mm` followed by the nut span and the 12th-fret span, in millimeters. The fit describes a flat string plane and provides fret-wire intersections. Final penetration measurements require a fretboard surface model and a hand export registered with the same camera.
+
+Run the HaMeR demo on `01_Pilot_index.png` with `--save_mesh` and `--out_folder` pointing to `outputs/hamer/01_Pilot_index/raw/`. After it produces `01_Pilot_index_0.obj`, run:
+
+```powershell
+& .\.venv\Scripts\python.exe .\scripts\register_pilot_hand.py
+& .\.venv\Scripts\python.exe -m pip install plotly
+& .\.venv\Scripts\python.exe .\scripts\view_hamer_sample.py
+```
+
+The pilot image and outputs under `outputs/hamer/` are versioned together. Open the HTML in a browser and drag to orbit around the hand and the estimated string plane. The viewer works offline. Click a legend item to toggle the corresponding part. See [the pilot exchange](TEAM_HANDOFF.md#pilot-exchange) for the complete directory layout and JSON fields.
+
+The hand export contains a zero-indexed MANO mesh in calibrated camera coordinates, five fingertip vertices, and their original HaMeR pixel targets. The script fits a rigid hand pose to those targets. It preserves HaMeR's hand scale by default and uses the demo focal length for the pilot (`5000 / 256 × 1920` pixels). It uses no fretboard contact information to move the hand. The hand fit error compares two model projections. It is distinct from a comparison against manual image labels.
+
+The shared camera frame allows integration on the pilot. Treat signed distances to the string plane as diagnostics until the hand scale and depth are checked and a physical fretboard surface is available. For final penetration metrics, use the surface under the strings, the board footprint, and measurements of string clearance and fret height. Keep evaluation labels separate from baseline registration and refinement.
 
 Run one real sample end to end using `01_Pilot_index.png`.
 

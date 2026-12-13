@@ -4,9 +4,15 @@
     "scale_length_mm": 634,
     "nominal_nut_width_mm": 43,
     "fingerboard_radius_mm": 400,
-    "outer_string_span_nut_mm": 28.575,
-    "outer_string_span_fret_12_mm": 28.575,
-    "outer_string_span_status": "Provisional ruler readings. Both were reported as 1 1/8 inch. Recheck both transverse measurements before treating the fretboard taper as measured."
+    "outer_string_span_nut_mm": 36.0,
+    "outer_string_span_fret_12_mm": 43.5,
+    "outer_string_span_status": "Approximate repeat ruler readings, center of low E to center of high E. Pilot image fit gave 36.2 mm at the nut and 43.7 mm at fret 12.",
+    "low_e_string_to_board_reported": {
+      "at_nut": 0.17,
+      "at_fret_12": 0.45,
+      "units": null,
+      "status": "Units and measurement endpoints pending. Low E only. These readings have not been applied to the surface model."
+    }
   },
   "checkerboard": {
     "source_video": "IMG_1457.MOV",

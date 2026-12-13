@@ -1,0 +1,72 @@
+{
+  "opencv_version": "5.1.0",
+  "image_width_px": 1920,
+  "image_height_px": 1080,
+  "pixel_coordinates": "original_distorted",
+  "camera_matrix": [
+    [
+      1327.212824707579,
+      0.0,
+      958.7612542635278
+    ],
+    [
+      0.0,
+      1326.8430770812988,
+      547.3991268848054
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "distortion_coefficients": {
+    "k1": -0.00045791491514255556,
+    "k2": 0.022162045133849808,
+    "p1": 0.0022935138864061807,
+    "p2": -0.00023144373513579196,
+    "k3": -0.027911178429356205
+  },
+  "checkerboard_inner_corners": [
+    7,
+    7
+  ],
+  "checkerboard_square_size_mm": 31.353125,
+  "rms_reprojection_px": 0.2624769688543224,
+  "per_frame_rms_px": {
+    "checkerboard_01.png": 0.21403808891773224,
+    "checkerboard_02.png": 0.2367498129606247,
+    "checkerboard_03.png": 0.23108555376529694,
+    "checkerboard_04.png": 0.3260691165924072,
+    "checkerboard_05.png": 0.24164032936096191,
+    "checkerboard_06.png": 0.2616744935512543,
+    "checkerboard_07.png": 0.17599791288375854,
+    "checkerboard_10.png": 0.20058201253414154,
+    "checkerboard_11.png": 0.23814310133457184,
+    "checkerboard_12.png": 0.3291569650173187,
+    "checkerboard_14.png": 0.3869617283344269,
+    "checkerboard_15.png": 0.2286444753408432
+  },
+  "corner_detection_methods": {
+    "checkerboard_01.png": "sb_half",
+    "checkerboard_02.png": "sb_full",
+    "checkerboard_03.png": "sb_half",
+    "checkerboard_04.png": "sb_half",
+    "checkerboard_05.png": "sb_full",
+    "checkerboard_06.png": "sb_half",
+    "checkerboard_07.png": "sb_half",
+    "checkerboard_10.png": "sb_half",
+    "checkerboard_11.png": "sb_half",
+    "checkerboard_12.png": "sb_half",
+    "checkerboard_13.png": "sb_half",
+    "checkerboard_14.png": "sb_full",
+    "checkerboard_15.png": "sb_full"
+  },
+  "no_corner_detection": [
+    "checkerboard_08.png",
+    "checkerboard_09.png"
+  ],
+  "excluded_frames": [
+    "checkerboard_13.png"
+  ]
+}

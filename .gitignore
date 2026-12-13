@@ -16,10 +16,9 @@
 !/data/guitar/frames/*.png
 !/data/checkerboard/frames/*.png
 
-# Original footage, archives, weights, and generated outputs
+# Original footage, archives, weights, and run caches
 /weights/
 /checkpoints/
-/outputs/
 /runs/
 *.[mM][oO][vV]
 *.[mM][pP]4
@@ -29,6 +28,14 @@
 *.pt
 *.ckpt
 *.safetensors
+
+# Local calibration diagnostics and superseded pilot runs
+/outputs/calibration/
+/outputs/calibration-reviewed/
+/outputs/hamer-pilot/
+/outputs/pilot-fretboard/
+/outputs/pilot-fretboard-fixed-check/
+/outputs/pilot-handoff/
 
 # Local Python files
 .venv/

@@ -4,15 +4,15 @@ We are comparing HaMeR’s baseline reconstruction of a fretting hand with a con
 
 ## Get started
 
-Clone [the repo](https://github.com/Rishindrum/3d-deep-learning-final) or run `git pull --ff-only origin main` while on `main`. The pull includes 13 guitar frames and 15 checkerboard frames, with a timestamp manifest and a contact sheet for each. The first integration sample is [01_Pilot_index.png](data/guitar/frames/01_Pilot_index.png). Open the cloned repo folder in Codex and use the prompt for your assignment. Create your named branch from the updated `main`, or switch to it if it already exists.
+Clone [the repo](https://github.com/Rishindrum/3d-deep-learning-final) or fetch the branch containing the pilot. The repo includes the frames and the pilot outputs under `outputs/hamer/`. Use `data-geometry` as the integration branch until the pilot is merged into `main`. Open the cloned repo in Codex and use your assignment prompt below. Start with [01_Pilot_index.png](data/guitar/frames/01_Pilot_index.png).
 
 ## Message to the team
 
-> Pull the latest `main` from https://github.com/Rishindrum/3d-deep-learning-final. The guitar and checkerboard frames are included. Open the repo in Codex and use your prompt in `TEAM_HANDOFF.md`. I’ll handle calibration, HaMeR, and fretboard geometry. The optimizer owner can start with the synthetic fingertip example, and the evaluation owner can start labeling the four single-note images and building the overlay and metrics. We’ll connect everything on `01_Pilot_index.png` once I share the baseline and fretboard exports.
+> Pull the branch with the pilot from https://github.com/Rishindrum/3d-deep-learning-final. The pilot files are already in `outputs/hamer/`. Open the repo in Codex and use your assignment prompt below. Start integration on `01_Pilot_index.png`. Open `combined_viewer.html` in the pilot folder to see the hand and fretboard together.
 
 ## Rishindra · data-geometry
 
-Calibrate the camera from `data/checkerboard/frames/` using the 7 × 7 inner-corner board described in `data/checkerboard/board.json`. Save image dimensions, camera intrinsics, distortion, and reprojection error. Check that camera settings and frame dimensions match the guitar footage, or document the conversion. Run HaMeR on the pilot and export the baseline hand and fingertip mapping. Register the fretboard and overlay projected fret and string lines on the pilot. Retake the nut and 12th-fret outer-string measurements before relying on the current taper values for final results.
+The pilot has reviewed camera calibration, an exported HaMeR baseline, and a registered fretboard grid. The fit uses ruler spans of about 36 mm at the nut and 43.5 mm at the 12th fret. Confirm the string-clearance units and endpoints before applying surface offsets. Inspect the overlay and register the board separately for any additional working frames.
 
 > Work on `data-geometry`. Read the project handoff and implement camera calibration, the HaMeR baseline export, and pilot fretboard registration. Document how to reproduce each step, inspect the projected grid on the pilot, and share the pilot outputs described below.
 
@@ -32,12 +32,18 @@ Start with `01_Pilot_index.png` and the three single-note frames `11_String_1_fr
 
 | Owner | What to share |
 | --- | --- |
-| Data and geometry | Original PNG filename and dimensions, intrinsics and distortion, image-space convention, 2D observations used by the optimizer, baseline joints with their order and fingertip mapping, fretboard surface, and candidate contact positions keyed by string and fret |
-| Optimizer | Same sample ID, refined joints in the baseline joint order, selected contact, loss settings, and a command to reproduce the result |
-| Evaluation | Separate reference labels, paired overlay, baseline/refined metrics with units and sample counts, and any exclusions |
+| Data and geometry | `outputs/hamer/camera.json` for shared intrinsics and distortion. In `outputs/hamer/<frame-stem>/`, share `baseline_hand.json`, `fretboard.json`, and the overlays. The image is `data/guitar/frames/<frame-stem>.png`. |
+| Optimizer | Write `refined_hand.json` beside `baseline_hand.json` with the same sample ID, coordinate convention, and vertex order if returning a mesh. If returning only fingertip corrections, retain their names and vertex indices. Include the selected contact and loss settings and document the runnable command. |
+| Evaluation | Keep reference labels in `outputs/evaluation/<frame-stem>/` with the paired overlay, baseline/refined metrics, units, sample counts, and exclusions. |
 
-Use the original PNG filename as the sample ID. Use pixels measured from the top-left for 2D data and millimeters in camera coordinates for 3D data, with x right, y down, and z away from the camera. The geometry export should provide a point on the fretboard plane and a unit normal pointing toward the fretting hand. Use the same distorted or undistorted pixel convention for projections and observations. Number strings 1 through 6 from high E to low E and use fret 0 for the nut. Agree on the first exchange file layout with Rishindra before integrating, and record it here or in the relevant implementation README. Keep the evaluation labels separate from optimizer inputs.
+| Input | Fields to use |
+| --- | --- |
+| `camera.json` | `camera_matrix`, `distortion_coefficients` in OpenCV order `k1, k2, p1, p2, k3`, image width and height, and `pixel_coordinates`. |
+| `baseline_hand.json` | `vertices_mm`, zero-based `faces`, and named `fingertips`. Each fingertip has a `vertex_index`, `point_mm`, `projected_pixel`, and `hamer_target_pixel`. Use `hamer_target_pixel` as the model-derived optimizer target and reserve independently annotated pixels for evaluation. |
+| `fretboard.json` | `string_plane.point_mm`, its unit `normal_toward_camera`, and `fret_wire_points_mm` keyed by `fret` and `string`. Each entry is a string/fret-wire intersection. Use the space between wires `n-1` and `n` when proposing a contact that plays fret `n`. Fret 0 is the nut. |
 
-For evaluation, use the 2D distance from the projected fingertip to the annotated pixel as reprojection error. Measure penetration as the depth below the board plane for points over the fretboard surface. A contact counts as correct when both the predicted string and fret match the reference. Compare baseline and refined predictions on the same eligible samples for each metric.
+Use the original PNG filename as the sample ID. Pilot pixels are measured from the top-left of the original distorted image. The 3D values are millimeters in the OpenCV camera frame with x right, y down, and z away from the camera. Number strings 1 through 6 from high E to low E. The current geometry models a flat string plane. Its signed distances are useful for debugging. Physical penetration measurements require the surface below the strings and a hand depth check. Keep the evaluation labels separate from optimizer inputs.
 
-The synthetic and placeholder work can start immediately. Once the pilot exports arrive, run baseline and refinement on the same image and check the projected grid and fingertip alignment together. Then evaluate the remaining usable frames and prepare the paired result and one failure case for the talk.
+The evaluator opens the original single-note image and records the played string and fret, the finger if visible, and the visible fingertip pixel if it can be located confidently. The optimizer uses HaMeR's prediction and the grid without these answers. Once baseline and refined predictions are saved, compare their string/fret choices and their pixel distances to the independent label on the same frames. Mark ambiguities and report the count per metric. With one view, use plane violations as a model-based diagnostic. Physical penetration requires independent depth and surface validation.
+
+The pilot folder is the first complete export. Other frame directories are pending until both the baseline and the per-frame fretboard are available. Use `06_Empty_fretboard` as a geometry control. Run baseline and refinement on the pilot and check the projected grid and fingertip alignment together before processing the remaining usable frames.
