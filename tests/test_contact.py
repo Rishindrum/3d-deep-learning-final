@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from contact_geometry import HAMER, check_frame, plane, read_contact, read_json, segments
-from chord_selection import choose_contacts, ranked_strings
+from chord_selection import OPEN_CHORD_SHAPES, choose_contacts, guess_chord, position_scores, ranked_strings
 from evaluate_contact import compare, compare_chord, pixels, summarize, summarize_chords
 from refine_contact import controlled, project, refine, solve, tensor, write_comparison
 
@@ -211,7 +211,9 @@ class ContactTest(unittest.TestCase):
         projected = np.array([[[20*(f-1), 10*s], [20*f, 10*s]] for s, f in keys])
         fingers = ("index", "little", "middle", "ring")
         points = np.array([[9, 14], [9, 60], [9, 10], [31, 30]])
-        options = ranked_strings(points, keys, projected, np.zeros((4, 6)))
+        energy = np.zeros((4, 6))
+        scores, gaps = position_scores(points, keys, projected, energy)
+        options = ranked_strings(keys, scores, gaps, energy)
         _, choices = choose_contacts(fingers, options)
         self.assertEqual([(r["finger"], r["string"], r["fret"]) for r in choices],
                          [("index", 2, 1), ("middle", 1, 1), ("ring", 3, 2)])
@@ -219,6 +221,23 @@ class ContactTest(unittest.TestCase):
         self.assertEqual(choose_contacts(fingers, options, 0)[1], [])
         with self.assertRaisesRegex(ValueError, "distinct strings"):
             choose_contacts(fingers, options, 4)
+
+    def test_shape_can_recover_a_supported_chords_uncertain_third_contact(self):
+        fingers = ("index", "little", "middle", "ring")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 4)]
+        scores = np.full((len(fingers), len(keys)), 4.)
+        for finger, string, fret in OPEN_CHORD_SHAPES["G major"][:2]:
+            scores[fingers.index(finger), keys.index((string, fret))] = .2
+        score_r, pos = fingers.index("ring"), keys.index((1, 2))
+        scores[score_r, pos] = 1.5
+        energy = np.zeros_like(scores)
+        winner, ranked = guess_chord(fingers, keys, scores, scores, energy)
+        self.assertEqual(winner["chord"], "G major")
+        self.assertEqual(winner["anchors"], 2)
+        self.assertEqual(winner["contacts"][-1]["fret"], 3)
+        self.assertEqual({result["chord"] for result in ranked}, set(OPEN_CHORD_SHAPES))
+        scores[fingers.index("middle")] = 4.
+        self.assertIsNone(guess_chord(fingers, keys, scores, scores, energy)[0])
 
     def test_no_contact_preserves_mesh_and_exports_comparison(self):
         hand = deepcopy(self.hand)

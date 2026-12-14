@@ -105,7 +105,33 @@ The automatic mode receives the source image, registered HaMeR hand, camera, and
 
 Use `--contact-count 3` with `--auto-chord` to supply only the count. The selector still infers the fingers, strings, and frets. The optional `--output-root` writes `refined_hand.json` and `comparison.html` under a separate folder for each frame. Without it, the usual per-frame files are written beside the hand baseline. The JSON's `contact_selection` records the free fingers, candidate costs, and whether the count was supplied. The selector reads neither reference labels nor chord names. Its geometry scores are heuristics for ordinary chords with separate fretting fingers and strings. Confirming presses, including lightly touching or muted strings, needs additional evidence. Barre chords require a different contact representation.
 
-This API fits a supplied hypothesis. Press confidence, deciding which contacts to enforce, and fitting the free-motion hypothesis are separate work. Barre chords would need more than one contact location on a finger. Real-frame pad bounds still use the estimated string plane without a physical collision surface.
+### Guess a chord shape
+
+```sh
+python scripts/refine_contact.py refine outputs/hamer/07_A1 outputs/hamer/09_G1 --guess-chord --output-root runs/chord-shapes
+```
+
+The mode compares the standard three-finger open A, C, D, and G major shapes on every frame. It uses the projected fingertip locations and fit costs for the complete set of contacts in each shape. A shape needs at least two fingers whose contacts beat the ordinary selector's free cost. A robust average reduces the influence of one poorly localized finger. The best supported shape supplies targets to the same mesh fitter. With no supported shape the solver falls back to the free assignment and records an empty chord guess. The export includes the full ranking, number of supporting fingers, and chosen targets.
+
+The four-shape vocabulary is a musical prior for the recorded takes. Filenames, supplied demo targets, and evaluation references never enter the guess. Other fingerings and chords can look like a shape in the vocabulary. Agreement with the supplied takes is a demonstration and needs independently labeled chords before it can establish accuracy.
+
+### Presentation comparisons
+
+Package the four saved methods from the repository root. Pass the folder containing the original single-note and supplied-target runs. This example uses the path from the separate refinement checkout.
+
+```sh
+python scripts/build_chord_presentation.py --original-root ../../runs/before-after
+```
+
+The gallery defaults to `runs/chord-presentation/index.html` and includes the single-note examples and all four methods on both takes of A, C, D, and G. It also exports two 1920 × 1080 PNGs for slides. The one-finger chord fits live in `runs/chord-one-contact`. The closest-string/free and shape-guided fits use their own output roots.
+
+| Chord | Closest string or free | Guessed shape |
+| --- | --- | --- |
+| A | Both takes put the ring finger on string 1, fret 2 | Both move the ring finger to string 2, fret 2 |
+| C and D | Both takes of each match the supplied sets | Same sets and fits |
+| G | Both takes leave the ring finger free. Take 2 also puts the index finger on string 4, fret 2. | Both add the ring finger on string 1, fret 3 and put the index finger on string 5, fret 2 |
+
+The closest-string/free mode matched 4 of 8 supplied contact sets. The shape-guided mode matched 8 of 8. On the four changed fits, the shape prior increased RMS movement of the projected mesh relative to registered HaMeR by 2.7–4.1 px. This measures the amount of movement in the image. Accuracy against independent real 3D data remains unmeasured.
 
 ## Teammate 3 · Evaluation
 
@@ -125,4 +151,4 @@ The evaluator writes paired overlays and [per-frame metrics](../outputs/evaluati
 
 Save `outputs/evaluation/<frame-stem>/reference.json` with the original PNG's `sample_id`, `pixel_coordinates` set to `original_distorted`, and a `contacts` list. Each entry uses the single-note fields `finger`, `string`, `fret`, `contact_status`, `pixel_status`, and optional `fingertip_pixel`. Set `contacts_complete` to true only when all fretting fingers in the photo are accounted for. Keep these labels out of optimizer inputs, including the CLI contact arguments when measuring accuracy.
 
-Run `python scripts/evaluate_contact.py` after saving the paired meshes beside the baseline files. It reports each labeled finger's nearest string and fret by the same rule on both meshes and writes one paired overlay per labeled finger. The chord summary includes per-contact agreement, verified pixel error, and exact agreement on all labeled fingers when the chord label is complete and all contacts are scorable. These metrics are conditional on the reference fingers. For automatic predictions with complete scorable labels, the evaluator separately counts correct, extra, and missed finger/string/fret choices and whole-set matches. It groups runs by whether the count was inferred or supplied. Supplied-target runs measure how well the fit followed the supplied contacts.
+Run `python scripts/evaluate_contact.py` after saving the paired meshes beside the baseline files. It reports each labeled finger's nearest string and fret by the same rule on both meshes and writes one paired overlay per labeled finger. The chord summary includes per-contact agreement, verified pixel error, and exact agreement on all labeled fingers when the chord label is complete and all contacts are scorable. These metrics are conditional on the reference fingers. For automatic predictions with complete scorable labels, the evaluator separately counts correct, extra, and missed finger/string/fret choices and whole-set matches. It reports closest-string/free selection, supplied-count selection, and shape-guided selection separately. Supplied-target runs measure how well the fit followed the supplied contacts.

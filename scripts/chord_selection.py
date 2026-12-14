@@ -9,6 +9,16 @@ SELECTION_SETTINGS = {
     "fit_energy_weight": 0.10,
 }
 
+# Standard three-finger open shapes in (finger, string, played fret) order.
+# These are available to every frame. Frame IDs and reference labels do not enter the search.
+OPEN_CHORD_SHAPES = {
+    "A major": (("index", 4, 2), ("middle", 3, 2), ("ring", 2, 2)),
+    "C major": (("index", 2, 1), ("middle", 4, 2), ("ring", 5, 3)),
+    "D major": (("index", 3, 2), ("middle", 1, 2), ("ring", 2, 3)),
+    "G major": (("index", 5, 2), ("middle", 6, 3), ("ring", 1, 3)),
+}
+MIN_SHAPE_ANCHORS = 2
+
 
 def segment_distances(points, endpoints):
     start, end = endpoints.transpose(1, 0, 2)
@@ -17,8 +27,7 @@ def segment_distances(points, endpoints):
     return np.linalg.norm(points[:, None] - start - fraction.clip(0, 1)[..., None] * axis, axis=-1)
 
 
-def ranked_strings(targets, keys, projected, fit_energy):
-    """Keep the best fret per finger and string, since a string is used at most once."""
+def position_scores(targets, keys, projected, fit_energy):
     settings = SELECTION_SETTINGS
     pixel_gap = segment_distances(targets, projected)
     midpoints = projected.mean(axis=1)
@@ -29,8 +38,13 @@ def ranked_strings(targets, keys, projected, fit_energy):
         local = distances[index, neighbors].min() if neighbors else 0.0
         spacing.append(max(settings["min_string_spacing_px"], float(local)))
     score = (pixel_gap / spacing)**2 + settings["fit_energy_weight"] * np.log1p(fit_energy)
+    return score, pixel_gap
+
+
+def ranked_strings(keys, scores, pixel_gaps, fit_energy):
+    """Keep the best fret per finger and string, since a string is used at most once."""
     all_options = []
-    for row, gaps, energy in zip(score, pixel_gap, fit_energy):
+    for row, gaps, energy in zip(scores, pixel_gaps, fit_energy, strict=True):
         by_string = {}
         for index in sorted(range(len(keys)), key=lambda i: (row[i], keys[i])):
             string, fret = keys[index]
@@ -39,6 +53,30 @@ def ranked_strings(targets, keys, projected, fit_energy):
                                          image_gap_px=float(gaps[index]), fit_energy=float(energy[index]))
         all_options.append(list(by_string.values()))
     return all_options
+
+
+def guess_chord(fingers, keys, scores, pixel_gaps, fit_energy):
+    """Rank complete shapes using visual location, finger arrangement, and 3D fit."""
+    finger_rows = {finger: i for i, finger in enumerate(fingers)}
+    target_columns = {target: j for j, target in enumerate(keys)}
+    guesses = []
+    for chord, shape in OPEN_CHORD_SHAPES.items():
+        if any(finger not in finger_rows or (string, fret) not in target_columns
+               for finger, string, fret in shape):
+            continue
+        choices = []
+        for finger, string, fret in shape:
+            i, j = finger_rows[finger], target_columns[string, fret]
+            choices.append(dict(finger=finger, string=string, fret=fret, score=float(scores[i, j]),
+                                image_gap_px=float(pixel_gaps[i, j]), fit_energy=float(fit_energy[i, j])))
+        costs = np.array([choice["score"] for choice in choices])
+        anchors = int((costs < SELECTION_SETTINGS["free_cost"]).sum())
+        # Reduce the effect of one badly localized or occluded fingertip.
+        cost = float(np.log1p(costs).mean())
+        guesses.append(dict(chord=chord, cost=cost, anchors=anchors, contacts=choices))
+    guesses.sort(key=lambda guess: (guess["cost"], guess["chord"]))
+    winner = next((guess for guess in guesses if guess["anchors"] >= MIN_SHAPE_ANCHORS), None)
+    return winner, guesses
 
 
 def choose_contacts(fingers, options, contact_count=None):

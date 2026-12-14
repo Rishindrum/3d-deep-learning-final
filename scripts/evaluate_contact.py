@@ -97,7 +97,7 @@ def compare_chord(reference, baseline, refined, board, camera):
                   optimizer_choices=choices, chord_eligible=eligible,
                   exact_match={name: all(row[name]["exact_match"] for row in rows.values())
                                if eligible else None for name in POSES})
-    if eligible and source == "automatic_chord":
+    if eligible and source in ("automatic_chord", "guessed_chord"):
         expected = {(c["finger"], c["string"], c["fret"]) for c in reference["contacts"]}
         actual = {(c["finger"], c["string"], c["fret"]) for c in choices}
         result["selection"] = dict(correct=len(expected & actual), extra=len(actual - expected),
@@ -124,11 +124,14 @@ def summarize_chords(rows):
             if eligible else None,
             median_error_px=median(row[name]["mark_distance_px"] for row in marked) if marked else None,
         )
-    selection = [row["selection"] for row in eligible if "selection" in row]
+    selection = [(row["contact_source"], row["selection"]) for row in eligible if "selection" in row]
     if selection:
         summary["automatic_selection"] = {}
-        for name, count_supplied in (("inferred_count", False), ("supplied_count", True)):
-            selected = [row for row in selection if row["count_supplied"] == count_supplied]
+        for name, source, count_supplied in (("inferred_count", "automatic_chord", False),
+                                             ("supplied_count", "automatic_chord", True),
+                                             ("guessed_chord", "guessed_chord", False)):
+            selected = [row for method, row in selection
+                        if method == source and row["count_supplied"] == count_supplied]
             if selected:
                 summary["automatic_selection"][name] = dict(
                     chord_n=len(selected), exact_matches=sum(row["exact_match"] for row in selected),
