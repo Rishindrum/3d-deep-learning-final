@@ -50,6 +50,12 @@ def paired_effects(people):
             "predicted_gated",
             "gaussian",
             "zero_prior",
+            "wide",
+            "wide_shared",
+            "wide_partial",
+            "broad",
+            "weighted",
+            "per_hand",
         ):
             changes = np.array(
                 [
@@ -67,7 +73,7 @@ def paired_effects(people):
     return out
 
 
-def run(data, records, output, prepare_data):
+def run(data, records, output, prepare_data, independent_hands=False):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     if prepare_data:
@@ -102,6 +108,7 @@ def run(data, records, output, prepare_data):
         rows, _ = predict(tr, model)
         curves.append(match(ranked(rows[METHOD]), development[i][2], 50)[0])
     cutoff = choose_threshold(curves)
+    broad_cutoff = choose_threshold(curves, target=0.7)
     model = fit_models(samples)
 
     people, detection = {}, {}
@@ -110,7 +117,9 @@ def run(data, records, output, prepare_data):
         people[p], detection[p] = {}, {}
         for amplitude in pose.DEPTH_MM:
             # Reuse the exact random draw across error amplitudes.
-            noisy = pose.corrupt(clean, amplitude, pose.SEED + 100 + i)
+            noisy = pose.corrupt(
+                clean, amplitude, pose.SEED + 100 + i, independent_hands=independent_hands
+            )
             start = pose.smooth(noisy)
             tracks = Tracks(pose.to_observation(noisy, clock, plane), plane)
             rows, _ = predict(tracks, model)
@@ -147,6 +156,39 @@ def run(data, records, output, prepare_data):
                     zero_prior=True,
                 ),
             )
+
+            def pooled(events, weights=None, local_fraction=1.0):
+                return pose.refine(
+                    start,
+                    events,
+                    centers,
+                    offsets,
+                    plane.pitch,
+                    gated=True,
+                    event_spread=spread,
+                    zero_prior=True,
+                    shared_sigma=12,
+                    event_weights=weights,
+                    local_fraction=local_fraction,
+                )
+
+            # A 200 ms kernel pools consecutive presses before attributing
+            # the remaining depth discrepancy to a single fingertip.
+            for name, fraction in (("wide", 1.0), ("wide_shared", 0.0), ("wide_partial", 0.25)):
+                options[name] = pooled(events, local_fraction=fraction)
+            # Additional, lower-scoring peaks each contribute a quarter vote.
+            broad = rows[rows[:, 0] >= broad_cutoff["cutoff"]]
+            confidence = np.where(broad[:, 0] >= cutoff["cutoff"], 1.0, 0.25)
+            options["broad"] = pooled(broad[:, 1:])
+            options["weighted"] = pooled(broad[:, 1:], confidence)
+            # Attribute depth bias independently to each five-digit hand.
+            per_hand = start.xyz.copy()
+            for hand in range(2):
+                mask = broad[:, 3] // 5 == hand
+                corrected_hand = pooled(broad[mask, 1:], confidence[mask])
+                digits = slice(5 * hand, 5 * hand + 5)
+                per_hand[:, digits] = corrected_hand[:, digits]
+            options["per_hand"] = per_hand
             condition = str(amplitude)
             people[p][condition] = {
                 name: pose.evaluate_pose(clean, xyz, start.xyz, refs, centers, offsets)
@@ -161,12 +203,14 @@ def run(data, records, output, prepare_data):
         validation=validation,
         held_sealed=manifest["splits"]["test"],
         seed=pose.SEED,
+        independent_hands=independent_hands,
         angle_deg=pose.TILT_DEG,
         marker_offsets_mm=offsets.tolist(),
         pitch_mm=plane.pitch,
         clean_event_spread_along_ray_mm=spread,
         detector=METHOD,
         threshold=cutoff,
+        broad_threshold=broad_cutoff,
         people=people,
         detection=detection,
         macro=summary,
@@ -195,5 +239,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Download and prepare the nine selected motion tracks",
     )
+    parser.add_argument(
+        "--independent-hands",
+        action="store_true",
+        help="Give each validation hand independent drift.",
+    )
     args = parser.parse_args()
-    run(args.data, args.records, args.output, args.prepare)
+    run(args.data, args.records, args.output, args.prepare, args.independent_hands)

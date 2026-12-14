@@ -11,6 +11,8 @@ The string is the contact target. The surface below it is the collision boundary
 
 ## Generalization benchmark
 
+The [latest ablations and presentation figure](docs/depth_ablation.md) compare pooling presses across both hands with estimating one depth correction per hand. They also test when better synthetic guitar pose estimates yield the right finger, string and fret.
+
 The [typing pose pilot](docs/typing_pose.md) measures real motion-capture fingertip recovery under controlled depth errors and checks how often a correction causes harm. It builds on the [team's typing motion benchmark](docs/typing_motion.md).
 
 The [guitar transfer experiment](docs/guitar_transfer.md) tests how a depth correction calibrated on synthetic keys behaves on strings, including abstention, ambiguous pitch evidence and the existing guitar frames.

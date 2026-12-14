@@ -31,11 +31,15 @@ def band_limited_noise(rng, frames, channels, sigma):
     return smooth / smooth.std(axis=0).clip(1e-8)
 
 
-def corrupt(pose, depth_mm, seed):
+def corrupt(pose, depth_mm, seed, *, independent_hands=False):
     """Corrupt real recorded motion. Keep actual visibility and never use key events."""
     rng = np.random.default_rng(seed)
     n, digits = pose.xyz.shape[:2]
     global_bias = band_limited_noise(rng, n, 1, 22)
+    if independent_hands:
+        # Keep left-hand drift, individual digit noise and pixel jitter paired.
+        right = band_limited_noise(np.random.default_rng([seed, 1]), n, 1, 22)
+        global_bias = np.repeat(np.hstack([global_bias, right]), 5, axis=1)
     digit_bias = band_limited_noise(rng, n, digits, 7)
     depth_error = depth_mm * (0.85 * global_bias + 0.35 * digit_bias)
     jitter = project_to_image_plane(rng.normal(0, 1.25, size=pose.xyz.shape))
@@ -115,7 +119,19 @@ def shared_update(weight, shift, event_spread, *, zero_prior):
 
 
 def refine(
-    pose, events, centers, offsets, pitch, *, gated, event_spread=None, zero_prior=False, rays=RAY
+    pose,
+    events,
+    centers,
+    offsets,
+    pitch,
+    *,
+    gated,
+    event_spread=None,
+    zero_prior=False,
+    rays=RAY,
+    shared_sigma=5,
+    local_fraction=1.0,
+    event_weights=None,
 ):
     """Fuse event-conditioned depth corrections and preserve the smoothed projection."""
     n, fingers = pose.xyz.shape[:2]
@@ -138,6 +154,8 @@ def refine(
         correction = np.clip(correction, -20.0, 20.0)
     else:
         weight = np.ones(len(f))
+    if event_weights is not None:
+        weight *= np.asarray(event_weights)[use][visible][clear]
     shared_weight = np.zeros(n)
     shared_shift = np.zeros(n)
     digit_weight = np.zeros((n, fingers))
@@ -147,16 +165,17 @@ def refine(
     np.add.at(digit_weight, (f, d), weight)
     np.add.at(digit_shift, (f, d), correction * weight)
     # Shared scale is wider because modeled camera-depth drift affects both hands.
-    sg = dict(sigma=5.0, radius=12, axis=0, mode="constant")
+    radius = round(2.4 * shared_sigma)
+    sg = dict(sigma=shared_sigma, radius=radius, axis=0, mode="constant")
     dg = dict(sigma=2.0, radius=5, axis=0, mode="constant")
     shared = gaussian_filter1d(shared_shift, **sg) / (
         gaussian_filter1d(shared_weight, **sg) + 0.025
     )
     reliability = np.ones(n)
     if event_spread is not None:
-        kernel = np.zeros(25)
-        kernel[12] = 1
-        peak_weight = gaussian_filter1d(kernel, **sg)[12]
+        kernel = np.zeros(2 * radius + 1)
+        kernel[radius] = 1
+        peak_weight = gaussian_filter1d(kernel, **sg)[radius]
         shared, reliability = shared_update(
             gaussian_filter1d(shared_weight, **sg) / peak_weight,
             gaussian_filter1d(shared_shift, **sg) / peak_weight,
@@ -166,7 +185,7 @@ def refine(
     # Residual local updates can make a digit-specific correction without dragging other tips.
     residual = digit_shift - shared[:, None] * digit_weight
     local = gaussian_filter1d(residual, **dg) / (gaussian_filter1d(digit_weight, **dg) + 0.055)
-    shift = reliability[:, None] * (shared[:, None] + local)
+    shift = reliability[:, None] * (shared[:, None] + local_fraction * local)
     result = pose.xyz + shift[..., None] * rays
     return np.where(pose.visible[..., None], result, pose.xyz)
 

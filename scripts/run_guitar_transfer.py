@@ -263,6 +263,14 @@ def real_results(ranker, settings):
     return results
 
 
+def training_scene(group):
+    # Each block of 20 dev scenes spans all digit x hover strata. Alternating
+    # individual scenes would put every hover in the calibration partition.
+    scene = int(group.rsplit("-", 1)[1]) // 5
+    cycle, position = divmod(scene, 20)
+    return (cycle + position // 10) % 2 == 0
+
+
 def run(out):
     cfg = read(ROOT / "configs/milestone_1.yaml")
     cfg.update(per_family=PER_FAMILY, seed=SEED)
@@ -275,8 +283,7 @@ def run(out):
             obs = observe(row)
             hypotheses = describe(obs)
             # The two noisy observations from each source scene stay together.
-            scene = int(truth["group"].rsplit("-", 1)[1]) // 5
-            if scene % 2 == 0:
+            if training_scene(truth["group"]):
                 training.append((hypotheses, expected))
             else:
                 reference, _ = ground_truth(row, truth)
@@ -351,6 +358,8 @@ def run(out):
         training_family="keyboard",
         training_n=len(training),
         calibration_n=len(calibration),
+        training_hovers=sum(pair == FREE for _, pair in training),
+        calibration_hovers=sum(pair == FREE for _, _, pair, _ in calibration),
         config=cfg,
         weights=ranker.tolist(),
         settings=settings,

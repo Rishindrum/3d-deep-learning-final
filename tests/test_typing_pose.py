@@ -73,6 +73,31 @@ class TypingPoseTest(unittest.TestCase):
         )
         np.testing.assert_array_equal(refined, frame.xyz)
 
+    def test_event_weight_alignment_after_filtering(self):
+        positions = np.zeros((61, 10, 3))
+        positions[:, 3] += 8 * RAY
+        visible = np.ones((61, 10), bool)
+        visible[15, 3] = False
+        frame = PoseInput(positions, visible)
+        cues = np.array([[-100, 0, 3], [250, 0, 3], [500, 0, 3], [550, 0, 4]])
+        options = dict(gated=True, event_spread=2.4, zero_prior=True, shared_sigma=12)
+        inputs = (np.zeros((1, 3)), np.zeros(10), 19)
+        expected = refine(frame, cues[2:3], *inputs, **options)
+        actual = refine(frame, cues, *inputs, event_weights=[0.5, 0.5, 1.0, 0.0], **options)
+        np.testing.assert_allclose(expected, actual)
+        np.testing.assert_allclose(project_to_image_plane(actual - positions), 0, atol=1e-12)
+        self.assertGreater(np.linalg.norm(actual[10] - positions[10]), 0)
+
+    def test_independent_drift_keeps_left_hand_and_image_noise_paired(self):
+        frame = PoseInput(np.zeros((128, 10, 3)), np.ones((128, 10), bool))
+        shared = corrupt(frame, 6, 200)
+        separate = corrupt(frame, 6, 200, independent_hands=True)
+        delta = separate.xyz - shared.xyz
+        np.testing.assert_array_equal(delta[:, :5], 0)
+        np.testing.assert_allclose(project_to_image_plane(delta), 0, atol=1e-12)
+        np.testing.assert_allclose(delta[:, 5], delta[:, 9], atol=1e-12)
+        self.assertGreater(np.linalg.norm(delta[:, 5]), 0)
+
     def test_corruption_changes_only_view_depth_between_noise_levels(self):
         frame = PoseInput(np.zeros((100, 10, 3)), np.ones((100, 10), bool))
         a, b = (corrupt(frame, depth, 200) for depth in (0, 12))

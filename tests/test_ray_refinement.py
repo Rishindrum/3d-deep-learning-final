@@ -15,10 +15,11 @@ from handcontact.ray_refinement import (
     Hypotheses,
     closest_along_rays,
     describe,
+    depth_decision,
     leading_contact,
     update,
 )
-from scripts.run_guitar_transfer import OPEN_STRING_MIDI
+from scripts.run_guitar_transfer import OPEN_STRING_MIDI, training_scene
 
 
 class RayRefinementTests(unittest.TestCase):
@@ -86,3 +87,25 @@ class RayRefinementTests(unittest.TestCase):
             ),
             (FREE, 0.0),
         )
+
+    def test_training_and_calibration_both_include_hovers(self):
+        # The generator uses every fifth scene for development.
+        strata = {True: [], False: []}
+        for scene in range(0, 500, 5):
+            strata[training_scene(f"keyboard-{scene:04d}")].append(scene // 5)
+        for indices in strata.values():
+            self.assertEqual(len(indices), 50)
+            self.assertIn(sum(i % 4 == 3 for i in indices), (12, 13))
+            self.assertEqual({i % 5 for i in indices if i % 4 == 3}, set(range(5)))
+
+    def test_agreement_changes_gain_at_equal_contact_confidence(self):
+        scores = np.array([[3.0], [3.0], [0.0]])
+        agree = depth_decision(Hypotheses(scores, np.array([[10.0, 10.0]])), np.ones(1))
+        conflict = depth_decision(
+            Hypotheses(scores, np.array([[10.0, -10.0]])), np.ones(1)
+        )
+        self.assertEqual(agree.probability, conflict.probability)
+        self.assertGreater(agree.gain_mm, 8)
+        self.assertLess(conflict.gain_mm, 0)
+        free = depth_decision(Hypotheses(-scores, np.array([[10.0, 10.0]])), np.ones(1))
+        self.assertLess(free.gain_mm, 0)
