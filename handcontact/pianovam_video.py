@@ -86,7 +86,7 @@ def check_times(log, first, count):
     return float(np.abs(pts * FPS - np.arange(first, first + count)).max())
 
 
-def decode(record, video, mirror=None, audit=None):
+def decode(record, video, mirror=None, audit=None, *, extractor=None, channels=9):
     name = record["record_time"]
     path = f"Video/{name}.mp4"
     url = f"{HOST}/datasets/{DATASET}/resolve/{REVISION}/{path}?download=true"
@@ -119,7 +119,7 @@ def decode(record, video, mirror=None, audit=None):
         "rawvideo",
         "pipe:1",
     ]
-    data = np.empty((count, 88, 9), dtype=np.uint8)
+    data = np.empty((count, 88, channels), dtype=np.uint8)
     with (
         tempfile.TemporaryFile() as log,
         subprocess.Popen(args, stdout=subprocess.PIPE, stderr=log) as proc,
@@ -133,7 +133,9 @@ def decode(record, video, mirror=None, audit=None):
                         f"Truncated {name} at {i}: {log.read().decode(errors='replace')[-500:]}"
                     )
                 rgb = np.frombuffer(raw, dtype=np.uint8).reshape(HEIGHT, WIDTH, 3)
-                data[i] = measure(rgb, source)
+                data[i] = (
+                    measure(rgb, source) if extractor is None else extractor(rgb, source, top, i)
+                )
                 if audit and i == min(40, count - 1):
                     overlay = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
                     for k, points in enumerate(source.reshape(88, 17, 11, 2)):

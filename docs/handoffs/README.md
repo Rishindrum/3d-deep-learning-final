@@ -1,6 +1,6 @@
 # Research sprint · Which evidence makes a 3D correction worthwhile?
 
-**Our next step is to test whether seeing a target move helps us recognize a real activation.** The [piano pilot](../pianovam_results.md) produced 868 false alarms, 598 more than 50 ms from any onset. The [synthetic study](../milestone_1_results.md) found better 3D poses when the solver always assumed contact, even though it misclassified every hover. We need an event detector and a way to handle its mistakes.
+**This sprint tested whether seeing a target move helps recognize a real activation.** The [piano pilot](../pianovam_results.md) produced 868 false alarms, 598 more than 50 ms from any onset. The [synthetic study](../milestone_1_results.md) found better 3D poses when the solver always assumed contact, even though it misclassified every hover. We need an event detector and a way to handle its mistakes.
 
 | Owner | First result to bring back | What we learn |
 |---|---|---|
@@ -10,7 +10,9 @@
 
 The branches can start independently. No new personal footage is needed. The first round tests which parts are worth combining. None of the three experiments alone establishes improved 3D accuracy on real data.
 
-## Local experiment
+## Completed local protocol
+
+The local team completed the video comparison and tested RGB outside and inside the hand silhouette. A moving binary mask reproduced much of the gain. Use the published V2N events as the piano reference and coordinate the next milestone around independent 3D accuracy and robustness to wrong contact estimates. See the [results](../pianovam_attribution.md) and [research direction](../research_direction.md).
 
 1. Work on the existing five performer-disjoint development folds in `scripts/run_pianovam.py`. Keep the two previously examined test performances for regression. Decode only the annotated PianoVAM windows with context. Verify frame timestamps, keyboard rectification and an overlay on training clips before scaling. Hold the candidate set, labels, time window, peak extraction and ±50 ms matching fixed.
 2. Score key-local RGB changes along visible key edges and fronts relative to adjacent keys. Include visibility flags and a fallback when fingers cover the region. Compare landmark-only, video-only and fused scores. For video-only scoring, disclose any landmark-based candidate filtering or masking. Shift the video features to a neighboring key and shift them in time as negative controls. If either control preserves the gain, investigate global hand motion, illumination and timing shortcuts.

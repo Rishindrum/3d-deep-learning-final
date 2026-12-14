@@ -11,6 +11,12 @@ The string is the contact target. The surface below it is the collision boundary
 
 ## Generalization benchmark
 
+The [typing pose pilot](docs/typing_pose.md) measures real motion-capture fingertip recovery under controlled depth errors and checks how often a correction causes harm. It builds on the [team's typing motion benchmark](docs/typing_motion.md).
+
+The [guitar transfer experiment](docs/guitar_transfer.md) tests how a depth correction calibrated on synthetic keys behaves on strings, including abstention, ambiguous pitch evidence and the existing guitar frames.
+
+The [research direction](docs/research_direction.md) sets out how to test whether object transitions improve 3D hand estimates. The [video attribution experiments](docs/pianovam_attribution.md) establish the key-motion controls and a strong piano event baseline. The [3D constraint audit](docs/contact_constraint_audit.md) measures the effect of correct and wrong contact evidence in simulation.
+
 See the [research sprint and agent assignments](docs/handoffs/README.md) for the typing, 3D refinement and piano experiments.
 
 The [first research milestone](docs/milestone_1_results.md) compares automatic finger and target selection with absolute pose recovery on synthetic strings, keys and buttons. The [experiment protocol](docs/research_plan.md) includes commands for generating the 3,000 examples, running the baselines and ablations, and reproducing the guitar sensitivity study.
