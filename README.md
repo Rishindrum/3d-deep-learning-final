@@ -11,6 +11,8 @@ The string is the contact target. The surface below it is the collision boundary
 
 ## Generalization benchmark
 
+The [typing pose pilot](docs/typing_pose.md) measures real motion-capture fingertip recovery under controlled depth errors and checks how often a correction causes harm. It builds on the [team's typing motion benchmark](docs/typing_motion.md).
+
 The [research direction](docs/research_direction.md) sets out how to test whether object transitions improve 3D hand estimates. The [video attribution experiments](docs/pianovam_attribution.md) establish the key-motion controls and a strong piano event baseline. The [3D constraint audit](docs/contact_constraint_audit.md) measures the effect of correct and wrong contact evidence in simulation.
 
 See the [research sprint and agent assignments](docs/handoffs/README.md) for the typing, 3D refinement and piano experiments.

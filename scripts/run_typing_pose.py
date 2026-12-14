@@ -1,0 +1,199 @@
+"""Compare contact-guided 3D recovery against reference typing motion capture."""
+
+import argparse
+import json
+import os
+import platform
+import sys
+from pathlib import Path
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import numpy as np
+import scipy
+import torch
+
+from handcontact import typing_pose as pose
+from typing_motion.data import LAYOUT, layout
+from typing_motion.metrics import choose_threshold, evaluate, match, ranked, supported
+from typing_motion.model import Observation, Plane, Tracks, fit_models, predict, sample_training
+from typing_motion.pose_subset import prepare_subset
+
+METHOD = "no_height"
+
+
+def report_table(people):
+    return {
+        condition: {
+            method: {
+                metric: float(np.mean([p[condition][method][metric] for p in people.values()]))
+                for metric in metrics
+            }
+            for method, metrics in methods.items()
+        }
+        for condition, methods in next(iter(people.values())).items()
+    }
+
+
+def paired_effects(people):
+    rng = np.random.default_rng(pose.SEED)
+    resamples = rng.integers(0, len(people), size=(10000, len(people)))
+    out = {}
+    for condition in next(iter(people.values())):
+        out[condition] = {}
+        for method in (
+            "oracle",
+            "wrong_digit",
+            "predicted_ungated",
+            "predicted_gated",
+            "gaussian",
+            "zero_prior",
+        ):
+            changes = np.array(
+                [
+                    p[condition][method]["active_median_mm"]
+                    - p[condition]["smoothed"]["active_median_mm"]
+                    for p in people.values()
+                ]
+            )
+            out[condition][method] = dict(
+                by_person_mm=changes.tolist(),
+                mean_mm=float(changes.mean()),
+                interval_mm=np.percentile(changes[resamples].mean(axis=1), [2.5, 97.5]).tolist(),
+                improved=int((changes < 0).sum()),
+            )
+    return out
+
+
+def run(data, records, output, prepare_data):
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    if prepare_data:
+        prepare_subset(data, records)
+    manifest = json.loads((records / "manifest.json").read_text())
+    train = manifest["splits"]["train"][:3]
+    validation = manifest["splits"]["validation"]
+    keys, _ = layout(data / LAYOUT)
+    plane = Plane.fit(keys, Observation.read(records / "observations" / f"{train[0]}.npz"))
+    centers = plane.centers
+
+    def read(p):
+        obs = Observation.read(records / "observations" / f"{p}.npz")
+        with np.load(records / "references" / f"{p}.npz") as f:
+            references = supported(Tracks(obs, plane), f["events"])
+        return obs.time_ms, pose.to_local(obs, plane), references
+
+    development = [read(p) for p in train]
+    offsets = pose.fit_marker_offsets([(clean, refs) for _, clean, refs in development], centers)
+    spread = pose.fit_marker_spread(
+        [(clean, refs) for _, clean, refs in development], centers, offsets
+    )
+    samples, cal_tracks = [], []
+    for i, (clock, clean, refs) in enumerate(development):
+        noisy = pose.corrupt(clean, 6, pose.SEED + i)
+        tracks = Tracks(pose.to_observation(noisy, clock, plane), plane)
+        cal_tracks.append(tracks)
+        samples.append(sample_training(tracks, refs, pose.SEED + i))
+    curves = []
+    for i, tr in enumerate(cal_tracks):
+        model = fit_models([s for j, s in enumerate(samples) if j != i])
+        rows, _ = predict(tr, model)
+        curves.append(match(ranked(rows[METHOD]), development[i][2], 50)[0])
+    cutoff = choose_threshold(curves)
+    model = fit_models(samples)
+
+    people, detection = {}, {}
+    for i, p in enumerate(validation):
+        clock, clean, refs = read(p)
+        people[p], detection[p] = {}, {}
+        for amplitude in pose.DEPTH_MM:
+            # Reuse the exact random draw across error amplitudes.
+            noisy = pose.corrupt(clean, amplitude, pose.SEED + 100 + i)
+            start = pose.smooth(noisy)
+            tracks = Tracks(pose.to_observation(noisy, clock, plane), plane)
+            rows, _ = predict(tracks, model)
+            rows = ranked(rows[METHOD])
+            score = evaluate(
+                rows, refs, tracks.valid.sum() * (1000 / 60) / 60000, cutoff["cutoff"], 50
+            )
+            events = rows[rows[:, 0] >= cutoff["cutoff"], 1:]
+
+            def corrected(events, gated=True):
+                return pose.refine(start, events, centers, offsets, plane.pitch, gated=gated)
+
+            wrong = refs.copy()
+            known = wrong[:, 2] >= 0
+            wrong[known, 2] = wrong[known, 2] // 5 * 5 + (wrong[known, 2] + 1) % 5
+            options = dict(
+                raw=noisy.xyz,
+                smoothed=start.xyz,
+                oracle=corrected(refs),
+                wrong_digit=corrected(wrong),
+                predicted_ungated=corrected(events, gated=False),
+                predicted_gated=corrected(events),
+                gaussian=pose.refine(
+                    start, events, centers, offsets, plane.pitch, gated=True, event_spread=spread
+                ),
+                zero_prior=pose.refine(
+                    start,
+                    events,
+                    centers,
+                    offsets,
+                    plane.pitch,
+                    gated=True,
+                    event_spread=spread,
+                    zero_prior=True,
+                ),
+            )
+            condition = str(amplitude)
+            people[p][condition] = {
+                name: pose.evaluate_pose(clean, xyz, start.xyz, refs, centers, offsets)
+                for name, xyz in options.items()
+            }
+            detection[p][condition] = score
+        print("Evaluated", p, flush=True)
+    summary = report_table(people)
+    result = dict(
+        protocol="Real measured trajectories, simulated input errors",
+        train=train,
+        validation=validation,
+        held_sealed=manifest["splits"]["test"],
+        seed=pose.SEED,
+        angle_deg=pose.TILT_DEG,
+        marker_offsets_mm=offsets.tolist(),
+        pitch_mm=plane.pitch,
+        clean_event_spread_along_ray_mm=spread,
+        detector=METHOD,
+        threshold=cutoff,
+        people=people,
+        detection=detection,
+        macro=summary,
+        paired=paired_effects(people),
+        versions=dict(
+            python=platform.python_version(),
+            numpy=np.__version__,
+            torch=torch.__version__,
+            scipy=scipy.__version__,
+        ),
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    tmp = output.with_suffix(".tmp")
+    tmp.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    tmp.replace(output)
+    print(json.dumps(summary, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, default=Path("data/how_we_type"))
+    parser.add_argument("--records", type=Path, default=Path("runs/typing_pose/source"))
+    parser.add_argument("--output", type=Path, default=Path("runs/typing_pose/metrics.json"))
+    parser.add_argument(
+        "--prepare",
+        action="store_true",
+        help="Download and prepare the nine selected motion tracks",
+    )
+    args = parser.parse_args()
+    run(args.data, args.records, args.output, args.prepare)
