@@ -17,6 +17,8 @@ The [first research milestone](docs/milestone_1_results.md) compares automatic f
 
 The [PianoVAM benchmark](docs/pianovam_results.md) measures whether a brief sequence of video-derived hand landmarks helps recover when a key was pressed and which finger pressed it. It includes a performer-disjoint comparison and reproduction commands.
 
+The [piano video experiment](docs/pianovam_video.md) compares hand landmarks with local RGB changes at the keys on five development performers. It includes shifted controls, threshold selection and a failure analysis.
+
 ## Inspect the coarse HaMeR result first
 
 Open the [interactive pilot report](outputs/evaluation/01_Pilot_index/baseline.html) in a local browser. Keep it in this checkout so it can load the original PNG. Choose **Photo**, **Raw HaMeR**, then **Registered** to compare the same crop. Select **Index** and switch to **Side view** to see the gap along the string-plane normal. **Orbit in 3D** opens the existing full-scene viewer.
