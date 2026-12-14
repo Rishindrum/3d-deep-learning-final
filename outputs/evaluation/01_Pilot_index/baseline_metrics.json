@@ -1,0 +1,126 @@
+{
+  "sample_id": "01_Pilot_index.png",
+  "reference_finger": "index",
+  "contact_eligible": false,
+  "pixel_eligible": false,
+  "fingertips": {
+    "thumb": {
+      "string": 1,
+      "fret": 2,
+      "distance_mm": 3.174084621833523,
+      "projected_pixel": [
+        1487.5096180546273,
+        446.8542009092791
+      ],
+      "signed_string_plane_mm": -3.17171202388797,
+      "exact_match": null,
+      "mark_distance_px": null,
+      "vertex_index": 744,
+      "point_mm": [
+        92.40970775443458,
+        -17.6630731984738,
+        231.90478994980714
+      ],
+      "hamer_target_pixel": [
+        1491.3729583433583,
+        458.0856578635377
+      ],
+      "registration_shift_px": 11.877332339456363
+    },
+    "index": {
+      "string": 2,
+      "fret": 2,
+      "distance_mm": 11.05269094542683,
+      "projected_pixel": [
+        1506.3301335518477,
+        405.378834176296
+      ],
+      "signed_string_plane_mm": -10.95435832386432,
+      "exact_match": null,
+      "mark_distance_px": 14.185028772008108,
+      "vertex_index": 320,
+      "point_mm": [
+        97.54442973444867,
+        -25.402705385027883,
+        236.3590149174667
+      ],
+      "hamer_target_pixel": [
+        1508.6812381103105,
+        414.44601689696185
+      ],
+      "registration_shift_px": 9.367043030474784,
+      "raw_mark_distance_px": 18.57569069825777
+    },
+    "middle": {
+      "string": 1,
+      "fret": 3,
+      "distance_mm": 48.68787953546454,
+      "projected_pixel": [
+        1418.4892829056541,
+        546.4982975344933
+      ],
+      "signed_string_plane_mm": -41.07258213053609,
+      "exact_match": null,
+      "mark_distance_px": null,
+      "vertex_index": 443,
+      "point_mm": [
+        96.13084347910154,
+        -0.26477334885907133,
+        277.5171062653232
+      ],
+      "hamer_target_pixel": [
+        1423.7100482033482,
+        533.0762272798684
+      ],
+      "registration_shift_px": 14.401679076194334
+    },
+    "ring": {
+      "string": 1,
+      "fret": 3,
+      "distance_mm": 55.567295506548035,
+      "projected_pixel": [
+        1360.784683629861,
+        571.0336971395711
+      ],
+      "signed_string_plane_mm": -45.26040569909686,
+      "exact_match": null,
+      "mark_distance_px": null,
+      "vertex_index": 555,
+      "point_mm": [
+        87.18997600953145,
+        5.066108580982649,
+        287.84135684133
+      ],
+      "hamer_target_pixel": [
+        1359.83396207922,
+        558.6288784026842
+      ],
+      "registration_shift_px": 12.441197665895103
+    },
+    "little": {
+      "string": 1,
+      "fret": 3,
+      "distance_mm": 59.19496958975878,
+      "projected_pixel": [
+        1291.9263337313603,
+        653.623233037109
+      ],
+      "signed_string_plane_mm": -34.81726682025945,
+      "exact_match": null,
+      "mark_distance_px": null,
+      "vertex_index": 672,
+      "point_mm": [
+        72.17695860962314,
+        22.971617473233966,
+        287.6000862337911
+      ],
+      "hamer_target_pixel": [
+        1285.3993215571568,
+        655.7260436857604
+      ],
+      "registration_shift_px": 6.857382922535549
+    }
+  },
+  "contact_status": "tentative",
+  "pixel_status": "approximate"
+}

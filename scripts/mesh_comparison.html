@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guitar contact refinement</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#142f33;font:15px/1.5 system-ui,sans-serif}
+main{width:min(94%,1400px);margin:26px auto}h1,h2,p{margin:0}
+small{font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:#48716c}
+h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em}h2{font-size:18px}
+header,nav,.controls,section,article>div{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+nav{margin:20px 0 14px}.controls{gap:5px}label{margin-left:12px;cursor:pointer}input{accent-color:#126658}
+button{font:inherit;font-weight:550;cursor:pointer;border:0;border-radius:6px;background:none;color:inherit;padding:7px 14px}
+button:hover{background:#dbe9e3}button[aria-pressed=true]{color:white;background:#153e40}
+section{align-items:stretch}article{flex:1;min-width:0;background:white;border:1px solid #d5e0db;border-radius:10px;overflow:hidden}
+article>div{padding:14px 18px}canvas{display:block;width:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}code,#instruction,p{color:#466064}code{font-size:13px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:13px 18px;margin:0}
+dt{font-size:13px;color:#476064}dd{font-size:clamp(17px,1.5vw,22px);font-weight:600;margin:3px 0 0;font-variant-numeric:tabular-nums}
+#instruction{margin:12px 0 18px}footer{border-top:1px solid #cad7d1;padding-top:14px}strong{color:#123f41}
+@media(max-width:800px){section{display:grid;grid-template-columns:1fr}article>div{padding:10px}dl{padding:9px;gap:6px}dt{font-size:11px}label{margin:0 8px 0 0}}
+</style>
+<main>
+<header><div><small>Hand–guitar reconstruction</small><h1 id="title">Contact refinement</h1></div><code id="sample"></code></header>
+<nav>
+<div class="controls" id="modes"><button id="side">Side view</button><button id="orbit">3D view</button><button id="photo">Photo</button></div>
+<div class="controls">
+<label><input id="full" type="checkbox"> Full hand</label>
+<label><input id="wire" type="checkbox" checked> Mesh edges</label>
+<label><input id="show" type="checkbox" checked> Hand surface</label>
+</div>
+</nav>
+<section>
+<article><div><h2>Registered HaMeR</h2><span></span></div><canvas width="1000" height="620"></canvas><dl></dl></article>
+<article><div><h2>Refined mesh</h2><span></span></div><canvas width="1000" height="620"></canvas><dl></dl></article>
+</section>
+<p id="instruction"></p>
+<footer><p id="motion"></p><p>Gold marks the nearest string segment. The plane offset is a model diagnostic. The physical fretboard depth is unverified.</p></footer>
+</main>
+<script id="data" type="application/json">__MESH_DATA__</script>
+<script>
+const $=id=>document.getElementById(id), d=JSON.parse($('data').textContent);
+const minus=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const unit=a=>a.map(x=>x/Math.hypot(...a));
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const ids=new Map(d.keys.map((key,i)=>[key.join(),i])), at=(s,f)=>ids.get([s,f].join());
+const {finger,string,fret}=d.choice, i=d.vertex;
+const a=d.grid.xyz[at(string,fret-1)],b=d.grid.xyz[at(string,fret)];
+const U=unit(minus(a,b)), N=d.normal, V=cross(N,U);
+const anchor=d.baseline.xyz[i], origin=anchor.map((x,j)=>x-N[j]*dot(minus(anchor,a),N));
+const delta=Math.hypot(...minus(d.refined.xyz[i],anchor));
+const shift=Math.hypot(...minus(d.baseline.uv[i],d.refined.uv[i]));
+const active=new Set(d.stats.active_indices);
+const photo=new Image(), poses=[d.baseline,d.refined], panels=[...document.querySelectorAll('article')];
+const fmt=x=>x.toFixed(2), colors=[[79,191,240],[80,217,168]];
+$('sample').textContent=d.sample;
+$('title').textContent=finger[0].toUpperCase()+finger.slice(1)+' finger refinement';
+$('motion').textContent='The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo. The optimizer adjusted '+active.size+' of '+d.baseline.xyz.length+' vertices and held the rest fixed.';
+const channels=panels.map((panel,k)=>{
+  const pose=poses[k], read=d.readings[k], plane=dot(minus(pose.xyz[i],a),N);
+  panel.querySelector('span').textContent='String '+read.string+' · fret '+read.fret;
+  const metrics=[['Gap to string',fmt(read.distance_mm)+' mm'],['Plane offset',(plane>=0?'+':'')+fmt(plane)+' mm'],
+                 ['Deepest pad offset',fmt(k?(Math.abs(d.stats.min_pad_offset_after_mm)<1e-8?0:d.stats.min_pad_offset_after_mm):d.stats.min_pad_offset_before_mm)+' mm']];
+  for(const [label,value] of metrics) {
+    const box=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=label; dd.textContent=value;box.append(dt,dd);panel.querySelector('dl').append(box);
+  }
+  return panel.querySelector('canvas').getContext('2d');
+});
+let mode='side',yaw=Math.PI/2,pitch=0,drag;
+function render(ctx,k) {
+  const pose=poses[k], read=d.readings[k], full=$('full').checked, rgb=colors[k];
+  const W=ctx.canvas.width,H=ctx.canvas.height, isPhoto=mode==='photo';
+  ctx.fillStyle='#102933';ctx.fillRect(0,0,W,H);
+  const scale=full ? 3.6 : (mode==='side' ? 9.65 : 7.6);
+  const sx=Math.sin(yaw),cx=Math.cos(yaw),sy=Math.sin(pitch),cy=Math.cos(pitch);
+  const center=full ? d.baseline.xyz.reduce((p,q)=>p.map((x,j)=>x+q[j]/d.baseline.xyz.length),[0,0,0]) : origin;
+  function project(p){
+    const vec=minus(p,center), x=dot(vec,U), y=dot(vec,V), z=dot(vec,N);
+    const h=x*cx+y*sx, depth=y*cx-x*sx;
+    return [W*(full ? .5 : .5+.11*sx)+scale*h,H*(!full && mode==='orbit' ? .6 : .5)-scale*(z*cy-depth*sy),scale*(z*sy+depth*cy)];
+  }
+  let screen=project;
+  if(isPhoto){
+    if(!photo.naturalWidth) return;
+    const zoom=full?Math.min(W/photo.width,H/photo.height):2.2;
+    const focus=d.baseline.uv[i];
+    const offset=(size,imageSize,c)=>full?(size-imageSize*zoom)/2:Math.min(0,Math.max(size-imageSize*zoom,size/2-c*zoom));
+    const x=offset(W,photo.width,focus[0]),y=offset(H,photo.height,focus[1]);
+    ctx.drawImage(photo,x,y,photo.width*zoom,photo.height*zoom);
+    screen=([u,v])=>[x+u*zoom,y+v*zoom,0];
+  }
+  const points=(isPhoto?pose.uv:pose.xyz).map(screen), grid=(isPhoto?d.grid.uv:d.grid.xyz).map(screen);
+  function line(p,q,color,width=2) {
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  if ($('show').checked) {
+    const faces=d.faces.filter(f=>full||f.some(idx=>active.has(idx)));
+    const depth=f=>points[f[0]][2]+points[f[1]][2]+points[f[2]][2];
+    faces.sort((f,g)=>depth(f)-depth(g));
+    const silhouette=new Path2D();
+    for (const face of faces) {
+      let [p,q,r]=face.map(idx=>points[idx]);
+      const norm=cross(minus(q,p),minus(r,p));
+      if(norm[2]<0) [q,r]=[r,q];
+      const path=isPhoto?silhouette:ctx;
+      if(!isPhoto)ctx.beginPath();
+      path.moveTo(p[0],p[1]);path.lineTo(q[0],q[1]);path.lineTo(r[0],r[1]);path.closePath();
+      if(!isPhoto){
+        const amount=.47+.48*Math.abs(dot(norm,[-.25,-.45,.85]))/Math.max(1e-6,Math.hypot(...norm));
+        const base=face.some(idx=>active.has(idx))?rgb:[152,173,180];
+        ctx.fillStyle='rgb('+base.map(v=>Math.round(v*amount)).join()+')';ctx.fill();
+        ctx.strokeStyle=$('wire').checked?'#1736438c':ctx.fillStyle;ctx.lineWidth=1.5;ctx.stroke();
+      }
+    }
+    if(isPhoto){
+      ctx.fillStyle='rgba('+rgb.join()+',0.38)';ctx.fill(silhouette);
+      if($('wire').checked){ctx.strokeStyle='#e6ffff44';ctx.lineWidth=1;ctx.stroke(silhouette)}
+    }
+  }
+  if(mode==='side') {
+    // A transverse section at the selected fret. Show the finite string span.
+    const dots=d.keys.flatMap(([s,f],idx)=>f===fret?[grid[idx]]:[]);
+    line(dots[0],dots[dots.length-1],'#b2e8e5',3);
+    for(const p of dots){
+      ctx.beginPath();ctx.arc(p[0],p[1],5,0,2*Math.PI);ctx.fillStyle='#c2ece9';ctx.fill();
+    }
+  } else d.keys.forEach(([s,f],idx)=>{
+    if(at(s,f-1)!==undefined)line(grid[at(s,f-1)],grid[idx],'#b1e0dd91',1.5);
+    if(at(s+1,f)!==undefined)line(grid[at(s+1,f)],grid[idx],'#f0d7ac85',2);
+  });
+  const left=grid[at(read.string,read.fret-1)], right=grid[at(read.string,read.fret)];
+  line(left,right,'#172929',8);line(left,right,'#ffcf5a',5);
+  if(mode==='side'){
+    ctx.beginPath();ctx.arc(left[0],left[1],15,0,2*Math.PI);
+    ctx.lineWidth=4;ctx.strokeStyle='#ffcf5a';ctx.stroke();
+  }
+  const p=points[i];
+  if(!isPhoto) {
+    const foot=pose.xyz[i].map((x,j)=>x-N[j]*dot(minus(pose.xyz[i],a),N));
+    ctx.setLineDash([8,6]);line(p,screen(foot),'white',3);ctx.setLineDash([]);
+  }
+  ctx.beginPath();ctx.arc(p[0],p[1],10,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();
+  ctx.strokeStyle='#102933';ctx.lineWidth=4;ctx.stroke();
+  if(mode==='side'){
+    ctx.fillStyle='#e3eeee';ctx.font='23px system-ui';ctx.fillText('Toward camera  ↑',24,38);
+    ctx.fillText('Across the strings',W-235,38);
+    const y=H-36;
+    line([W-220,y],[W-220+10*scale,y],'white',3);
+    ctx.fillText('10 mm',W-206+10*scale,y+7);
+  }
+}
+function draw() {
+  for(const button of $('modes').children)button.setAttribute('aria-pressed',String(button.id===mode));
+  $('instruction').textContent=mode==='photo'?'Both meshes use the same camera and crop. Hide the hand surface to check the original photo.':
+    'Drag either view to rotate both hands together. The white dot is the fingertip. The dashed line shows its offset from the string plane. The six strings span the neck. The grid stays visible through the mesh.';
+  if(mode==='photo' && d.stats.contour_samples){
+    $('instruction').textContent+=' The fit used '+d.stats.contour_samples+' image edges. RMS offset to these edges changed from '
+      +fmt(d.stats.contour_rms_before_px)+' to '+fmt(d.stats.contour_rms_after_px)+' px.';
+  }
+  channels.forEach(render);
+}
+for(const button of $('modes').children)button.onclick=()=>{
+  mode=button.id;yaw=mode==='orbit'?1.05:Math.PI/2;pitch=mode==='orbit' ? .76 : 0;draw();
+};
+for(const box of document.querySelectorAll('input'))box.onchange=draw;
+for(const {canvas} of channels){
+  canvas.onpointerdown=e=>{
+    if(mode==='photo')return;
+    canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch];
+  };
+  canvas.onpointermove=e=>{
+    if(!drag)return;
+    mode='orbit';yaw=drag[2]+(e.clientX-drag[0])*.01;pitch=drag[3]-(e.clientY-drag[1])*.01;draw();
+  };
+  canvas.onlostpointercapture=()=>{drag=null};
+}
+photo.onload=draw;photo.src=d.image;draw();
+</script>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HaMeR baseline</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f4f5f1;color:#162e32;font:15px/1.48 system-ui,sans-serif}
+main{max-width:1460px;margin:auto;padding:26px 3.5vw}
+header,nav,.tools,.views,.layers{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav,.tools{justify-content:space-between}
+h1{font-size:clamp(24px,3vw,34px);margin:0;letter-spacing:-.04em}
+h2{font-size:19px;margin:0 0 10px} p{margin:8px 0;color:#476064}
+small,.eyebrow{font-size:12px;letter-spacing:.09em;font-weight:650;text-transform:uppercase;color:#416865}
+a{color:#16665b;text-underline-offset:4px}
+section{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(375px,1fr);gap:26px;margin-top:22px}
+article,aside{min-width:0}
+button{font:inherit;font-weight:550;cursor:pointer;color:inherit;border:0;background:none;border-radius:6px;padding:7px 12px}
+button:hover{background:#deebe7}button[aria-pressed=true]{background:#153e40;color:white}
+.views{gap:3px}.tools{margin:13px 0;font-size:14px}label{cursor:pointer}input{accent-color:#11675a;vertical-align:middle}
+canvas{display:block;width:100%;background:#122c34;border-radius:8px;margin-top:12px}
+aside{background:white;border:1px solid #d6dfda;border-radius:10px;padding:18px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:9px 4px;text-align:right;border-bottom:1px solid #e7ebe8}td:first-child,th:first-child{text-align:left}
+th{font-size:12px;color:#486468;font-weight:600}tbody tr{cursor:pointer}tbody tr:hover{background:#eef5f1}
+tr.selected{background:#d3efe7;color:#094e43;font-weight:650}
+td button{padding:2px 4px;text-transform:capitalize}#detail{margin:19px 0 6px}
+#legend{font-size:14px;min-height:42px}strong{color:#143f41}
+#note{border-top:1px solid #d6dfda;margin-top:20px;padding-top:14px}
+#score{font-size:14px}#name{font-family:ui-monospace,monospace;font-size:13px}
+@media(max-width:1020px){section{grid-template-columns:1fr}main{max-width:850px}}
+@media(max-width:600px){table{font-size:12px}aside{padding:10px}button{padding:6px}th{font-size:11px}}
+</style>
+<main>
+<header><div><div class="eyebrow">Hand–guitar reconstruction</div><h1>HaMeR baseline</h1></div><div id="name"></div></header>
+<section>
+<article>
+<nav>
+<div class="views" id="modes">
+<button data-mode="photo">Photo</button><button data-mode="raw">Raw HaMeR</button>
+<button data-mode="registered">Registered</button><button data-mode="side">Side view</button>
+</div>
+<a id="orbit" target="_blank" rel="noopener">Orbit in 3D ↗</a>
+</nav>
+<canvas id="plot" width="1280" height="720" aria-label="Guitar and projected fingertip"></canvas>
+<div class="tools">
+<div class="layers">
+<label><input id="mesh" type="checkbox" checked> Hand mesh</label>
+<label><input id="grid" type="checkbox" checked> Guitar grid</label>
+<label><input id="mark" type="checkbox" checked> Image mark</label>
+</div>
+<label><input id="zoom" type="checkbox" checked> Focus on finger</label>
+</div>
+<p id="legend"></p>
+<p id="note">The grid comes from the registered guitar. The nearest segment is a candidate even if the fingertip is far from the strings. The signed plane offset is a geometric diagnostic. Negative values lie behind the estimated string plane, away from the camera.</p>
+</article>
+<aside>
+<h2>Registered fingertips</h2>
+<p>Select a finger to inspect its nearest 3D string segment.</p>
+<table><thead><tr><th>Finger</th><th>String</th><th>Fret</th><th>Gap<br>mm</th><th>Plane<br>mm</th><th>Shift<br>px</th></tr></thead><tbody id="tips"></tbody></table>
+<h2 id="detail"></h2>
+<p id="distance"></p><p id="shift"></p>
+<div id="note-ref"><strong>Reference check</strong><p id="score"></p></div>
+</aside>
+</section>
+</main>
+<script id="data" type="application/json">__REPORT_DATA__</script>
+<script>
+const $ = id => document.getElementById(id);
+const data = JSON.parse($('data').textContent), m = data.metrics, tips = m.fingertips, ref = data.reference;
+const canvas = $('plot'), ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+const photo = new Image(), names = Object.keys(tips);
+let mode = 'registered', finger = m.reference_finger || (tips.index ? 'index' : names[0]);
+const wireIndex = new Map(data.grid.map((p,i)=>[[p.string,p.fret].join('/'),i]));
+const wire = (s,f) => wireIndex.get(s+'/'+f);
+const points = data.grid.map(p=>p.point_mm);
+const fmt = n => n.toFixed(2), sign = n => (n>=0?'+':'')+fmt(n);
+$('name').textContent = m.sample_id;
+document.title += ' | '+m.sample_id;
+if(data.viewer) $('orbit').href=data.viewer; else $('orbit').remove();
+const rows = {};
+for (const name of names) {
+  const tip=tips[name], tr=$('tips').insertRow(), button=document.createElement('button');
+  rows[name]=tr;
+  button.textContent=name;
+  tr.insertCell().append(button);
+  for (const value of [tip.string,tip.fret,fmt(tip.distance_mm),sign(tip.signed_string_plane_mm),fmt(tip.registration_shift_px)])
+    tr.insertCell().textContent=value;
+  tr.onclick=()=>{finger=name; draw()};
+}
+function line(a,b,color,width=2) {
+  ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b);
+  ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
+}
+function dot([x,y],color,r) {
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle='#082537';ctx.stroke();
+}
+function mesh(vertices) {
+  // Use a common winding direction so overlapping triangles fill the silhouette.
+  const path=new Path2D();
+  for (const [i,j,k] of data.faces) {
+    let a=vertices[i], b=vertices[j], c=vertices[k];
+    if ((b[0]-a[0])*(c[1]-a[1]) < (c[0]-a[0])*(b[1]-a[1])) [b,c]=[c,b];
+    path.moveTo(...a);path.lineTo(...b);path.lineTo(...c);path.closePath();
+  }
+  ctx.fillStyle='#3dbaf45e';ctx.fill(path);
+  ctx.strokeStyle='#b9e8ff42';ctx.lineWidth=1;ctx.stroke(path);
+}
+function guitar(uv,tip) {
+  if ($('grid').checked) {
+    data.grid.forEach(({string:s,fret:f},i)=>{
+      const prev=wire(s,f-1), next=wire(s+1,f);
+      if(prev!==undefined) line(uv[prev],uv[i],'#68e9ebc0');
+      if(next!==undefined) line(uv[i],uv[next],'#ffca79b8');
+    });
+  }
+  if(mode==='registered'||mode==='side') {
+    const a=uv[wire(tip.string,tip.fret-1)], b=uv[wire(tip.string,tip.fret)];
+    line(a,b,'#132831',9);line(a,b,'#ffdb69',5);
+  }
+}
+function photograph(tip) {
+  const raw=mode==='raw', center=tip.projected_pixel;
+  const scale=$('zoom').checked?2.15:Math.min(W/photo.width,H/photo.height);
+  const offset=(c,size,full)=>Math.min(0,Math.max(size-full*scale,size/2-c*scale));
+  const x=offset(center[0],W,photo.width), y=offset(center[1],H,photo.height);
+  const screen=([u,v])=>[x+scale*u,y+scale*v];
+  ctx.drawImage(photo,x,y,photo.width*scale,photo.height*scale);
+  if(mode==='photo') { $('legend').textContent='Original camera image. Switch views to keep this crop and compare predictions.';return }
+  if($('mesh').checked && data[mode]) mesh(data[mode].map(screen));
+  guitar(data.gridPixels.map(screen),tip);
+  for (const [name,t] of Object.entries(tips)) {
+    const p=screen(raw?t.hamer_target_pixel:t.projected_pixel);
+    if (name!==finger) dot(p,'white',6);
+  }
+  dot(screen(raw?tip.hamer_target_pixel:tip.projected_pixel),'#55efff',10);
+  let caption=raw?'The cyan dot shows the raw HaMeR projection.':'The cyan dot shows the registered tip. Gold marks the nearest string segment.';
+  if(raw && !data.raw) caption+=' Raw mesh unavailable. Showing saved target pixels.';
+  if(finger===m.reference_finger && ref.fingertip_pixel && $('mark').checked) {
+    const [a,b]=screen(ref.fingertip_pixel);
+    for(const [c,w] of [['white',10],['#be1560',5]]) {
+      line([a-14,b],[a+14,b],c,w);line([a,b-14],[a,b+14],c,w);
+    }
+    caption+=' The pink cross shows the '+m.pixel_status+' mark.';
+  }
+  $('legend').textContent=caption;
+}
+function side(tip) {
+  // Orthographic view along the string plane, with its camera-facing normal up.
+  const diff=(a,b)=>a.map((v,i)=>v-b[i]), dot3=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+  const a=points[wire(tip.string,tip.fret-1)], b=points[wire(tip.string,tip.fret)];
+  const axis=diff(a,b), u=axis.map(v=>v/Math.hypot(...axis)), n=data.normal;
+  const flatten=p=>[dot3(diff(p,a),u),-dot3(diff(p,a),n)];
+  const all=[...points,...data.xyz].map(flatten), p=flatten(tip.point_mm);
+  const bounds=i=>[Math.min(...all.map(v=>v[i])), Math.max(...all.map(v=>v[i]))];
+  const [l,r]=bounds(0), [t,d]=bounds(1);
+  const focus=$('zoom').checked;
+  const scale=focus?Math.min(10,(H-190)/Math.max(1,Math.abs(p[1]))):Math.min((W-140)/(r-l),(H-160)/(d-t));
+  const cx=focus?p[0]:(l+r)/2, cy=focus?p[1]/2:(t+d)/2;
+  const screen=q=>{const [x,y]=flatten(q);return [W/2+(x-cx)*scale,H/2+(y-cy)*scale]};
+  const pos=screen(tip.point_mm), y=screen(a)[1];
+  if($('mesh').checked) mesh(data.xyz.map(screen));
+  line([0,y],[W,y],'#8dd0c4',2);
+  guitar(points.map(screen),tip);
+  ctx.setLineDash([8,6]);line(pos,[pos[0],y],'white',3);ctx.setLineDash([]);
+  dot(pos,'#55efff',10);
+  ctx.fillStyle='white';ctx.font='26px system-ui';
+  ctx.fillText('Toward camera  ↑',32,42);
+  ctx.fillText('Plane offset   '+sign(tip.signed_string_plane_mm)+' mm',32,H-28);
+  $('legend').textContent='Edge-on view of the model. The dashed line measures perpendicular offset to the string plane. Strings overlap in this view.';
+}
+function draw() {
+  const tip=tips[finger], active=finger===m.reference_finger;
+  for(const name of names) {
+    rows[name].classList.toggle('selected',name===finger);
+    rows[name].querySelector('button').setAttribute('aria-current',String(name===finger));
+  }
+  for(const button of $('modes').children) button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+  $('mesh').disabled=mode==='photo'||(mode==='raw'&&!data.raw);
+  $('grid').disabled=mode==='photo';
+  $('mark').disabled=!active||!ref.fingertip_pixel||mode==='side'||mode==='photo';
+  $('detail').textContent=finger[0].toUpperCase()+finger.slice(1)+' fingertip';
+  $('distance').textContent='String '+tip.string+', fret '+tip.fret+' is '+fmt(tip.distance_mm)+' mm away in 3D.';
+  $('shift').textContent='Registration moves the projected tip by '+fmt(tip.registration_shift_px)+' px relative to raw HaMeR.';
+  let score='No reference for this finger.';
+  if(active) {
+    score=m.contact_eligible?(tip.exact_match?'Contact matches.':'Contact differs.'):'Contact excluded ('+m.contact_status+').';
+    if(ref.string && ref.fret) score+=' The reference indicates string '+ref.string+', fret '+ref.fret+'.';
+    if(ref.fingertip_pixel) score+=' The '+m.pixel_status+' mark is '+fmt(tip.raw_mark_distance_px)+' px from the raw tip and '+fmt(tip.mark_distance_px)+' px from the registered tip.';
+    if(!m.pixel_eligible) score+=' The pixel score excludes this mark.';
+  }
+  $('score').textContent=score;
+  ctx.fillStyle='#122b34';ctx.fillRect(0,0,W,H);
+  if(mode==='side') side(tip); else if(photo.naturalWidth) photograph(tip);
+}
+for(const button of $('modes').children) button.onclick=()=>{mode=button.dataset.mode;draw()};
+for(const box of document.querySelectorAll('input')) box.onchange=draw;
+photo.onload=draw;
+photo.onerror=()=>{$('legend').textContent='Missing photo. Open this report in its original repository location.'};
+photo.src=data.image;
+draw();
+</script>
+</html>

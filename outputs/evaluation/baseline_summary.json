@@ -1,0 +1,52 @@
+{
+  "frames": 13,
+  "ready": 1,
+  "contact_n": 0,
+  "pixel_n": 0,
+  "correct": null,
+  "accuracy": null,
+  "median_raw_error_px": null,
+  "median_registered_error_px": null,
+  "exclusions": {
+    "01_Pilot_index.png": [
+      "contact: tentative",
+      "pixel: approximate"
+    ],
+    "02_C1.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "03_C2.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "04_D1.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "05_D2.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "06_Empty_fretboard.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "07_A1.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "08_A2.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "09_G1.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "10_G2.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "11_String_1_fret_1.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "12_String_1_fret_3.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ],
+    "13_String_1_fret_2.png": [
+      "Pending: baseline_hand.json, fretboard.json"
+    ]
+  }
+}

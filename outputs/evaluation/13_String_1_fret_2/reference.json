@@ -1,0 +1,15 @@
+{
+  "sample_id": "13_String_1_fret_2.png",
+  "pixel_coordinates": "original_distorted",
+  "finger": "index",
+  "string": 1,
+  "fret": 2,
+  "contact_status": "visible",
+  "fingertip_pixel": [
+    1497,
+    403
+  ],
+  "pixel_status": "approximate",
+  "source": "Assistant visual estimate from original RGB frame, not player-confirmed",
+  "notes": "Lower outer string is occluded between wires 1 and 2. Distal cap is bright and close to string 2."
+}

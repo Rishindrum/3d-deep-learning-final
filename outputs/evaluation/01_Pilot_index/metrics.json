@@ -1,0 +1,37 @@
+{
+  "sample_id": "01_Pilot_index.png",
+  "finger": "index",
+  "contact_eligible": false,
+  "pixel_eligible": false,
+  "contact_status": "tentative",
+  "pixel_status": "approximate",
+  "optimizer_choice": {
+    "finger": "index",
+    "string": 2,
+    "fret": 2
+  },
+  "baseline": {
+    "string": 2,
+    "fret": 2,
+    "distance_mm": 11.05269094542683,
+    "projected_pixel": [
+      1506.3301335518477,
+      405.378834176296
+    ],
+    "signed_string_plane_mm": -10.95435832386432,
+    "exact_match": null,
+    "mark_distance_px": 14.185028772008108
+  },
+  "refined": {
+    "string": 2,
+    "fret": 2,
+    "distance_mm": 0.1373979652130184,
+    "projected_pixel": [
+      1508.1623298166046,
+      405.3980945824673
+    ],
+    "signed_string_plane_mm": 0.026410749274401013,
+    "exact_match": null,
+    "mark_distance_px": 12.585337074955731
+  }
+}

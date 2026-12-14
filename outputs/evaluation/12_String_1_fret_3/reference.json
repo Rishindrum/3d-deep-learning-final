@@ -1,0 +1,15 @@
+{
+  "sample_id": "12_String_1_fret_3.png",
+  "pixel_coordinates": "original_distorted",
+  "finger": "index",
+  "string": 1,
+  "fret": 3,
+  "contact_status": "visible",
+  "fingertip_pixel": [
+    1280,
+    438
+  ],
+  "pixel_status": "approximate",
+  "source": "Assistant visual estimate from original RGB frame, not player-confirmed",
+  "notes": "Index crosses the lower outer string between wires 2 and 3. Distal cap is overexposed."
+}

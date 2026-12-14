@@ -1,0 +1,113 @@
+{
+  "synthetic": true,
+  "known_point_mm": [
+    60.0,
+    -30.0,
+    400.0
+  ],
+  "target_px": [
+    1157.753028660611,
+    448.0122278708183
+  ],
+  "board_clearance_mm": 2.0,
+  "settings": {
+    "residual_scales": {
+      "contact_mm": 1.0,
+      "image_px": 6.0,
+      "collision_mm": 0.5,
+      "displacement_mm": 20.0
+    },
+    "solver": "LBFGS",
+    "max_iter": 100,
+    "line_search_fn": "strong_wolfe",
+    "dtype": "float64"
+  },
+  "cases": {
+    "hover": {
+      "selected_contact": {
+        "finger": "index",
+        "string": 1,
+        "fret": 1
+      },
+      "hypothesis_count": 1,
+      "energy": 0.24937741024537763,
+      "before": {
+        "contact_mm": 10.0,
+        "image_px": 5.699976885510482,
+        "displacement_mm": 0.0,
+        "collision_mm": 0.0,
+        "signed_string_plane_mm": 10.0,
+        "point_mm": [
+          60.0,
+          -30.0,
+          390.0
+        ],
+        "projected_pixel": [
+          1162.8532140631037,
+          445.4670667058711
+        ]
+      },
+      "after": {
+        "contact_mm": 0.024904455705955668,
+        "image_px": 0.0047598085869479615,
+        "displacement_mm": 9.975099979533178,
+        "collision_mm": 0.0,
+        "signed_string_plane_mm": 0.02490072107883634,
+        "point_mm": [
+          59.996286329910326,
+          -29.999568718463294,
+          399.97509927892116
+        ],
+        "projected_pixel": [
+          1157.7530963933796,
+          448.00746854417935
+        ]
+      },
+      "initial_offset_from_string_mm": 10.0,
+      "final_error_to_known_point_mm": 0.025179818497059223
+    },
+    "penetration": {
+      "selected_contact": {
+        "finger": "index",
+        "string": 1,
+        "fret": 1
+      },
+      "hypothesis_count": 1,
+      "energy": 0.24937741002031436,
+      "before": {
+        "contact_mm": 10.0,
+        "image_px": 5.422063958885663,
+        "displacement_mm": 0.0,
+        "collision_mm": 8.0,
+        "signed_string_plane_mm": -10.0,
+        "point_mm": [
+          60.0,
+          -30.0,
+          410.0
+        ],
+        "projected_pixel": [
+          1152.9015518903107,
+          450.43337444248266
+        ]
+      },
+      "after": {
+        "contact_mm": 0.024907019138255798,
+        "image_px": 0.004746819535057884,
+        "displacement_mm": 9.975097483651139,
+        "collision_mm": 0.0,
+        "signed_string_plane_mm": -0.024903212875926783,
+        "point_mm": [
+          60.00370219657073,
+          -30.00043542026792,
+          400.0249032128759
+        ],
+        "projected_pixel": [
+          1157.7529216400458,
+          448.01697348377104
+        ]
+      },
+      "initial_offset_from_string_mm": -10.0,
+      "final_error_to_known_point_mm": 0.025180664443214214
+    }
+  }
+}

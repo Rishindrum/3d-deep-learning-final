@@ -1,0 +1,15 @@
+{
+  "sample_id": "11_String_1_fret_1.png",
+  "pixel_coordinates": "original_distorted",
+  "finger": "index",
+  "string": 1,
+  "fret": 1,
+  "contact_status": "visible",
+  "fingertip_pixel": [
+    1668,
+    412
+  ],
+  "pixel_status": "approximate",
+  "source": "Assistant visual estimate from original RGB frame, not player-confirmed",
+  "notes": "Lower outer string disappears under the index between the nut and first wire. String 2 passes above it."
+}

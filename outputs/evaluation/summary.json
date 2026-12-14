@@ -1,0 +1,34 @@
+{
+  "references": 4,
+  "paired": 1,
+  "contact_n": 0,
+  "pixel_n": 0,
+  "exclusions": {
+    "01_Pilot_index.png": [
+      "contact: tentative",
+      "pixel: approximate"
+    ],
+    "11_String_1_fret_1.png": [
+      "Pending: baseline_hand.json, refined_hand.json, fretboard.json"
+    ],
+    "12_String_1_fret_3.png": [
+      "Pending: baseline_hand.json, refined_hand.json, fretboard.json"
+    ],
+    "13_String_1_fret_2.png": [
+      "Pending: baseline_hand.json, refined_hand.json, fretboard.json"
+    ]
+  },
+  "baseline": {
+    "correct": null,
+    "accuracy": null,
+    "median_error_px": null
+  },
+  "refined": {
+    "correct": null,
+    "accuracy": null,
+    "median_error_px": null
+  },
+  "corrections": [],
+  "regressions": [],
+  "refined_misses": []
+}

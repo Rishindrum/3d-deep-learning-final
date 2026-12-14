@@ -9,6 +9,35 @@ We test the refinement in two ways:
 
 The string is the contact target. The surface below it is the collision boundary. Distances to the current estimated string plane describe the model's geometry. A physical depth claim would require an independently validated hand position and board surface. See [the team handoff](TEAM_HANDOFF.md) for the shared experiment and each person's role.
 
+## Inspect the coarse HaMeR result first
+
+Open the [interactive pilot report](outputs/evaluation/01_Pilot_index/baseline.html) in a local browser. Keep it in this checkout so it can load the original PNG. Choose **Photo**, **Raw HaMeR**, then **Registered** to compare the same crop. Select **Index** and switch to **Side view** to see the gap along the string-plane normal. **Orbit in 3D** opens the existing full-scene viewer.
+
+To regenerate the reports from the repository root, use Python with NumPy and OpenCV. This works before refinement, without PyTorch or reference annotations.
+
+```sh
+python3 -m pip install numpy opencv-python-headless
+python3 scripts/evaluate_contact.py --baseline
+```
+
+On macOS, run `open outputs/evaluation/01_Pilot_index/baseline.html`. To inspect just one frame, append `--sample 01_Pilot_index.png` to the evaluation command. The [batch summary](outputs/evaluation/baseline_summary.json) counts available frames and eligible labels separately. See [how to interpret the measurements](docs/contact_experiment.md#baseline-evaluation).
+
+## Run contact refinement and evaluation
+
+Open the [side-by-side mesh viewer](outputs/hamer/01_Pilot_index/comparison.html) in a local browser. **Side view** looks along the strings. The white dot marks the index tip and gold marks the closest string. Drag either panel to rotate both poses together. Choose **Photo** to inspect outline alignment and **Full hand** to see what stayed fixed.
+
+The tracked pilot is ready to use. From the repository root in an activated Python environment, run
+
+```sh
+python3 -m pip install torch numpy scipy opencv-python-headless
+python3 scripts/refine_contact.py controlled
+python3 scripts/refine_contact.py refine
+python3 scripts/evaluate_contact.py
+python3 -m unittest discover -s tests -v
+```
+
+On macOS run `open outputs/hamer/01_Pilot_index/comparison.html`. The optimizer uses the original PNG and registered geometry to deform the selected finger while preserving mesh topology. It writes the full mesh to `refined_hand.json` beside the baseline. The [optimizer and evaluator notes](docs/contact_experiment.md) explain the loss and results. Both poses predict string 2, fret 2. The index tip moves from 11.05 mm to 0.14 mm away from that modeled segment. The tentative pilot label cannot establish an accuracy gain.
+
 ## Inputs
 
 Clone or pull the repository to get the selected frames, contact sheets, and timestamp manifests. Guitar frames are in `data/guitar/frames/`, and calibration frames are in `data/checkerboard/frames/`. Keep the original videos, frame archives, and model weights outside Git.

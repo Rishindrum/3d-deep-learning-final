@@ -1,0 +1,15 @@
+{
+  "sample_id": "01_Pilot_index.png",
+  "pixel_coordinates": "original_distorted",
+  "finger": "index",
+  "string": 2,
+  "fret": 2,
+  "contact_status": "tentative",
+  "fingertip_pixel": [
+    1519,
+    399
+  ],
+  "pixel_status": "approximate",
+  "source": "Assistant visual estimate from original RGB frame, not player-confirmed",
+  "notes": "Index cap between wires 1 and 2 overlaps the second string from the lower edge. The pad also obscures string 1. Contact is tentative. Prior exposure to the baseline overlay prevents blind verification."
+}
