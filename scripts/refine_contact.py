@@ -357,6 +357,8 @@ def refine(hand, board, camera, image=None, *, contacts=None, automatic_chord=Fa
                          candidates=dict(zip(fingers, options)), settings=SELECTION_SETTINGS)
         if shape_guided:
             selection.update(chord_guess=shape["chord"] if shape else None,
+                             chord_shape=shape["shape"] if shape else None,
+                             fret_offset=shape["fret_offset"] if shape else None,
                              shape_rankings=rankings, minimum_anchors=MIN_SHAPE_ANCHORS,
                              fallback_to_free_assignment=shape is None)
         mesh_settings["max_iter"] = 3 * MESH_SETTINGS["max_iter"]
@@ -445,9 +447,11 @@ def write_comparison(folder, hand, refined, board, camera):
                              stats=refined["mesh_diagnostics"]["fingers"].get(name, dict(active_indices=[])),
                              readings=[read_contact(vector(pose["fingertips"][name]["point_mm"]), grid_segments)
                                        for pose in (hand, refined)]))
+    selection = refined.get("contact_selection", {})
     data = dict(sample=hand["sample_id"], contacts=contacts, contact_count=len(selected),
                 contact_source=refined["contact_source"], faces=hand["faces"],
-                chord_guess=refined.get("contact_selection", {}).get("chord_guess"),
+                chord_guess=selection.get("chord_guess"), chord_shape=selection.get("chord_shape"),
+                fret_offset=selection.get("fret_offset"),
                 normal=plane(board)[1].tolist(), image=quote(Path(os.path.relpath(image, folder)).as_posix()),
                 grid=coordinates([p["point_mm"] for p in grid]),
                 keys=[[p["string"], p["fret"]] for p in grid],
@@ -465,7 +469,7 @@ def main():
                         help="Supply a contact hypothesis. Repeat for several fingers.")
     method = parser.add_mutually_exclusive_group()
     method.add_argument("--auto-chord", action="store_true", help="Infer a set of fretting contacts")
-    method.add_argument("--guess-chord", action="store_true", help="Infer an open chord shape and its contacts")
+    method.add_argument("--guess-chord", action="store_true", help="Infer a chord shape, fret offset, and contacts")
     parser.add_argument("--contact-count", type=int, choices=range(5),
                         help="Optionally fix the number of contacts in automatic chord mode")
     parser.add_argument("--output-root", type=Path,
@@ -505,8 +509,10 @@ def main():
         destination = args.output_root/folder.name if args.output_root else folder
         save_json(destination/"refined_hand.json", output)
         write_comparison(destination, hand, output, board, camera)
-        guess = output.get("contact_selection", {}).get("chord_guess")
-        print(output["sample_id"], guess or "", output["selected_contacts"])
+        selection = output.get("contact_selection", {})
+        guess = selection.get("chord_guess")
+        label = f"{guess} ({selection['chord_shape']} shape, offset +{selection['fret_offset']})" if guess else ""
+        print(output["sample_id"], label, output["selected_contacts"])
         print("Mesh comparison:", destination/"comparison.html")
 
 

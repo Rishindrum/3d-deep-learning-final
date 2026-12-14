@@ -9,12 +9,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from chord_selection import OPEN_CHORD_SHAPES, guess_chord, position_scores
+
 
 SECTIONS = (
     ("single", "Automatic single finger", {"inferred"}),
     ("supplied", "Multiple supplied targets", {"supplied"}),
     ("free", "Multiple inferred targets with free fingers", {"automatic_chord"}),
-    ("shape", "Targets from a guessed chord shape", {"guessed_chord"}),
+    ("shape", "Chord shape and fret search", {"guessed_chord"}),
 )
 
 
@@ -31,10 +33,16 @@ def collect(roots):
             text = path.read_text(encoding="utf-8")
             data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', text, re.S)[1])
             name = record["sample_id"]
-            guess = record.get("contact_selection", {}).get("chord_guess")
+            selection = record.get("contact_selection", {})
+            guess = selection.get("chord_guess")
             targets = ", ".join(f"{c['finger']} S{c['string']} F{c['fret']}"
                                 for c in record["selected_contacts"])
-            caption = (f"{guess}  |  " if guess else "") + (targets or "All fingers free")
+            caption = targets or "All fingers free"
+            if guess:
+                fret_offset = selection.get("fret_offset", 0)
+                caption = f"{guess} (+{fret_offset})  |  {caption}"
+            elif mode == "shape":
+                caption = "No supported shape  |  " + caption
             frame = frames.setdefault(name, {})
             frame[mode] = dict(title=title, caption=caption, viewer=data)
             examples[mode][name] = frame[mode]
@@ -120,20 +128,69 @@ def sheets(output, frames, examples, photos):
         raise OSError("Could not write the four-method slide image")
 
     cases = np.full_like(varied, (247, 248, 245))
-    title(cases, "How the chord shape changes the selected targets",
-          "The independent contact heuristic and the shape prior see the same photo", y=50)
+    title(cases, "How the chord search changes the selected targets",
+          "The shape search tests common chords at every offset that fits the registered grid", y=50)
     for row, name in enumerate(("07_A1.png", "09_G1.png")):
         methods = [frames[name][m] for m in ("supplied", "free", "shape")]
         photo = photos[name]
         window = crop_window(photo, methods)
         y = 125+row*458
-        short = ("Supplied", "Closest string or free", "Guessed shape")
+        short = ("Supplied", "Closest string or free", "Shape and fret search")
         for j, case in enumerate(methods):
             x = 24+j*629
             title(cases, f"{name[3:5]}  |  {short[j]}", case["caption"], x, y)
             cases[y+48:y+407, x:x+610] = overlay(photo, case["viewer"], "refined", window, (610, 359))
     if not cv2.imwrite(str(output/"a_and_g_comparison.png"), cases):
         raise OSError("Could not write the A and G slide image")
+
+
+def shifted_shape_sheet(output):
+    """Show actual selector outputs for exact, synthetic projected fingertips."""
+    image = np.full((1080, 1920, 3), (247, 248, 245), np.uint8)
+    title(image, "The same fingering can move up the neck",
+          f"Controlled test with synthetic fingertip projections  |  {len(OPEN_CHORD_SHAPES)} chord shapes searched", y=75)
+    fingers = ("index", "middle", "ring", "little")
+    keys = [(s, f) for s in range(1, 7) for f in range(1, 9)]
+    segments = np.array([[[64*(f-1), 60*s], [64*f, 60*s]] for s, f in keys])
+    energy = np.zeros((len(fingers), len(keys)))
+    colors = ((30, 122, 211), (178, 110, 31), (136, 85, 156), (86, 139, 55))
+    cases = (("E minor", 0), ("E minor", 3), ("B 7", 4))
+    for column, (shape, offset) in enumerate(cases):
+        targets = np.full((len(fingers), 2), -500.)
+        for finger, string, fret in OPEN_CHORD_SHAPES[shape]:
+            targets[fingers.index(finger)] = segments[keys.index((string, fret + offset))].mean(axis=0)
+        scores, gaps = position_scores(targets, keys, segments, energy)
+        winner, hypotheses = guess_chord(fingers, keys, scores, gaps, energy)
+        x, y = 65 + column*630, 310
+        if winner is None:
+            raise ValueError(f"No supported chord in shifted-shape example {shape} +{offset}")
+        title(image, f"{winner['shape']} shape   /   offset +{winner['fret_offset']}",
+              f"Predicted chord {winner['chord']}   |   {len(hypotheses)} hypotheses ranked", x, 220)
+        for fret in range(9):
+            wire = x + fret*64
+            cv2.line(image, (wire, y+60), (wire, y+360), (161, 171, 161), 2, cv2.LINE_AA)
+            if fret:
+                cv2.putText(image, str(fret), (wire-37, y+25), cv2.FONT_HERSHEY_SIMPLEX,
+                            .66, (53, 73, 65), 1, cv2.LINE_AA)
+        for string in range(1, 7):
+            level = y + string*60
+            cv2.line(image, (x, level), (x+512, level), (93, 110, 100), 2, cv2.LINE_AA)
+            cv2.putText(image, str(string), (x-23, level+5), cv2.FONT_HERSHEY_SIMPLEX,
+                        .55, (53, 73, 65), 1, cv2.LINE_AA)
+        reference = x + winner["fret_offset"]*64
+        cv2.line(image, (reference, y+56), (reference, y+364), (51, 131, 178), 5, cv2.LINE_AA)
+        for row, contact in enumerate(winner["contacts"]):
+            finger, string, fret = contact["finger"], contact["string"], contact["fret"]
+            color = colors[fingers.index(finger)]
+            point = (x+64*fret-32, y+60*string)
+            cv2.circle(image, point, 12, color, -1, cv2.LINE_AA)
+            cv2.circle(image, (x+8, 730+36*row), 7, color, -1, cv2.LINE_AA)
+            cv2.putText(image, f"{finger.title()}   /   string {string}, fret {fret}", (x+25, 737+36*row),
+                        cv2.FONT_HERSHEY_SIMPLEX, .64, (53, 73, 65), 1, cv2.LINE_AA)
+    title(image, "Gold line marks the fret offset", "The offset describes a capo-like shape translation. "
+          "The test supplies fingertip positions and guitar geometry.", 65, 965)
+    if not cv2.imwrite(str(output/"shifted_chord_shapes.png"), image):
+        raise OSError("Could not write the shifted chord slide image")
 
 
 HTML = r"""<!doctype html>
@@ -186,8 +243,8 @@ if __name__ == "__main__":
     parser.add_argument("--single-chord-root", type=Path, default=Path("runs/chord-one-contact"),
                         help="Optional one-contact comparisons on the chord frames")
     parser.add_argument("--auto-root", type=Path, default=Path("runs/automatic-chords"))
-    parser.add_argument("--shape-root", type=Path, default=Path("runs/chord-shapes"))
-    parser.add_argument("--output", type=Path, default=Path("runs/chord-presentation"))
+    parser.add_argument("--shape-root", type=Path, default=Path("runs/chord-shapes-expanded"))
+    parser.add_argument("--output", type=Path, default=Path("runs/chord-presentation-expanded"))
     args = parser.parse_args()
     frames, examples = collect(((args.original_root, args.single_chord_root), (args.original_root,),
                                 (args.auto_root,), (args.shape_root,)))
@@ -197,3 +254,4 @@ if __name__ == "__main__":
     args.output.mkdir(parents=True, exist_ok=True)
     offline_gallery(args.output/"index.html", frames, photos)
     sheets(args.output, frames, examples, photos)
+    shifted_shape_sheet(args.output)

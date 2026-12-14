@@ -9,15 +9,32 @@ SELECTION_SETTINGS = {
     "fit_energy_weight": 0.10,
 }
 
-# Standard three-finger open shapes in (finger, string, played fret) order.
-# These are available to every frame. Frame IDs and reference labels do not enter the search.
+# Common chord shapes in (finger, string, fret relative to nut or capo) order.
+# Only the effective fretted contacts are listed. Open and muted strings need no hand target.
 OPEN_CHORD_SHAPES = {
     "A major": (("index", 4, 2), ("middle", 3, 2), ("ring", 2, 2)),
+    "A minor": (("index", 2, 1), ("middle", 4, 2), ("ring", 3, 2)),
+    "A 7": (("index", 4, 2), ("middle", 2, 2)),
+    "A sus2": (("index", 4, 2), ("middle", 3, 2)),
+    "A sus4": (("index", 4, 2), ("middle", 3, 2), ("ring", 2, 3)),
+    "B 7": (("index", 4, 1), ("middle", 5, 2), ("ring", 3, 2), ("little", 1, 2)),
     "C major": (("index", 2, 1), ("middle", 4, 2), ("ring", 5, 3)),
+    "C 7": (("index", 2, 1), ("middle", 4, 2), ("ring", 5, 3), ("little", 3, 3)),
+    "C add9": (("index", 4, 2), ("middle", 5, 3), ("ring", 2, 3), ("little", 1, 3)),
     "D major": (("index", 3, 2), ("middle", 1, 2), ("ring", 2, 3)),
+    "D minor": (("index", 1, 1), ("middle", 3, 2), ("ring", 2, 3)),
+    "D 7": (("index", 2, 1), ("middle", 3, 2), ("ring", 1, 2)),
+    "D sus2": (("index", 3, 2), ("ring", 2, 3)),
+    "D sus4": (("index", 3, 2), ("ring", 2, 3), ("little", 1, 3)),
+    "E major": (("index", 3, 1), ("middle", 5, 2), ("ring", 4, 2)),
+    "E minor": (("middle", 5, 2), ("ring", 4, 2)),
+    "E 7": (("index", 3, 1), ("middle", 5, 2)),
+    "F major": (("index", 2, 1), ("middle", 3, 2), ("ring", 4, 3)),
     "G major": (("index", 5, 2), ("middle", 6, 3), ("ring", 1, 3)),
+    "G 7": (("index", 1, 1), ("middle", 5, 2), ("ring", 6, 3)),
 }
 MIN_SHAPE_ANCHORS = 2
+CHROMATIC_NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
 
 def segment_distances(points, endpoints):
@@ -56,26 +73,44 @@ def ranked_strings(keys, scores, pixel_gaps, fit_energy):
 
 
 def guess_chord(fingers, keys, scores, pixel_gaps, fit_energy):
-    """Rank complete shapes using visual location, finger arrangement, and 3D fit."""
+    """Rank shapes and fret offsets using visual location, finger arrangement, and 3D fit."""
     finger_rows = {finger: i for i, finger in enumerate(fingers)}
     target_columns = {target: j for j, target in enumerate(keys)}
+    free_cost = SELECTION_SETTINGS["free_cost"]
+    robust_free = np.log1p(free_cost)
+    # A finger near a string needs more evidence to be left out than one far from the board.
+    best_by_finger = np.log1p(scores.min(axis=1))
+    idle_costs = robust_free + np.maximum(0, robust_free - best_by_finger)
     guesses = []
-    for chord, shape in OPEN_CHORD_SHAPES.items():
-        if any(finger not in finger_rows or (string, fret) not in target_columns
-               for finger, string, fret in shape):
+    for name, shape in OPEN_CHORD_SHAPES.items():
+        used = {finger for finger, _, _ in shape}
+        if not used <= finger_rows.keys():
             continue
-        choices = []
-        for finger, string, fret in shape:
-            i, j = finger_rows[finger], target_columns[string, fret]
-            choices.append(dict(finger=finger, string=string, fret=fret, score=float(scores[i, j]),
-                                image_gap_px=float(pixel_gaps[i, j]), fit_energy=float(fit_energy[i, j])))
-        costs = np.array([choice["score"] for choice in choices])
-        anchors = int((costs < SELECTION_SETTINGS["free_cost"]).sum())
-        # Reduce the effect of one badly localized or occluded fingertip.
-        cost = float(np.log1p(costs).mean())
-        guesses.append(dict(chord=chord, cost=cost, anchors=anchors, contacts=choices))
-    guesses.sort(key=lambda guess: (guess["cost"], guess["chord"]))
-    winner = next((guess for guess in guesses if guess["anchors"] >= MIN_SHAPE_ANCHORS), None)
+        idle_cost = sum(idle_costs[i] for finger, i in finger_rows.items() if finger not in used)
+        required_anchors = max(MIN_SHAPE_ANCHORS, len(shape) - 1)
+        _, anchor_string, anchor_fret = shape[0]
+        for string, fret in keys:
+            if string != anchor_string or fret < anchor_fret:
+                continue
+            offset = fret - anchor_fret
+            shifted = [(finger, s, f + offset) for finger, s, f in shape]
+            if any((s, f) not in target_columns for _, s, f in shifted):
+                continue
+            choices = []
+            for finger, s, f in shifted:
+                i, j = finger_rows[finger], target_columns[s, f]
+                choices.append(dict(finger=finger, string=s, fret=f, score=float(scores[i, j]),
+                                    image_gap_px=float(pixel_gaps[i, j]), fit_energy=float(fit_energy[i, j])))
+            costs = np.array([choice["score"] for choice in choices])
+            anchors = int((costs < free_cost).sum())
+            # Compare every finger's contribution, including idle fingers and one weak contact.
+            cost = float((np.log1p(costs).sum() + idle_cost) / len(fingers))
+            root, quality = name.split(" ", 1)
+            sounding_root = CHROMATIC_NOTES[(CHROMATIC_NOTES.index(root) + offset) % 12]
+            guesses.append(dict(shape=name, fret_offset=offset, chord=f"{sounding_root} {quality}",
+                                cost=cost, anchors=anchors, required_anchors=required_anchors, contacts=choices))
+    guesses.sort(key=lambda guess: (guess["cost"], guess["fret_offset"], guess["shape"]))
+    winner = next((guess for guess in guesses if guess["anchors"] >= guess["required_anchors"]), None)
     return winner, guesses
 
 

@@ -235,9 +235,33 @@ class ContactTest(unittest.TestCase):
         self.assertEqual(winner["chord"], "G major")
         self.assertEqual(winner["anchors"], 2)
         self.assertEqual(winner["contacts"][-1]["fret"], 3)
-        self.assertEqual({result["chord"] for result in ranked}, set(OPEN_CHORD_SHAPES))
+        self.assertEqual({result["shape"] for result in ranked}, set(OPEN_CHORD_SHAPES))
+        self.assertTrue(any(result["fret_offset"] > 0 for result in ranked))
         scores[fingers.index("middle")] = 4.
         self.assertIsNone(guess_chord(fingers, keys, scores, scores, energy)[0])
+
+    def test_shape_search_transposes_two_and_four_finger_chords(self):
+        fingers = ("index", "little", "middle", "ring")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 13)]
+        projected = np.array([[[30*(f-1), 16*s], [30*f, 16*s]] for s, f in keys])
+        for shape, offset, chord in (("E minor", 0, "E minor"), ("E minor", 3, "G minor"),
+                                     ("B 7", 4, "Eb 7")):
+            with self.subTest(shape=shape, offset=offset):
+                expected = [(finger, string, fret + offset) for finger, string, fret in OPEN_CHORD_SHAPES[shape]]
+                targets = np.full((len(fingers), 2), -100.)
+                for finger, string, fret in expected:
+                    targets[fingers.index(finger)] = projected[keys.index((string, fret))].mean(axis=0)
+                energy = np.zeros((len(fingers), len(keys)))
+                scores, gaps = position_scores(targets, keys, projected, energy)
+                winner, ranked = guess_chord(fingers, keys, scores, gaps, energy)
+                self.assertEqual((winner["shape"], winner["fret_offset"], winner["chord"]), (shape, offset, chord))
+                self.assertEqual([(c["finger"], c["string"], c["fret"]) for c in winner["contacts"]], expected)
+                self.assertTrue(all(c["fret"] <= 12 for row in ranked for c in row["contacts"]))
+                keep = (1, 12)
+                subset = [j for j, key in enumerate(keys) if key != keep]
+                _, sparse = guess_chord(fingers, [keys[j] for j in subset], scores[:, subset],
+                                        gaps[:, subset], energy[:, subset])
+                self.assertTrue(all((c["string"], c["fret"]) != keep for row in sparse for c in row["contacts"]))
 
     def test_no_contact_preserves_mesh_and_exports_comparison(self):
         hand = deepcopy(self.hand)

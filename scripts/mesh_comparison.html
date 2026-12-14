@@ -65,7 +65,8 @@ function selectFinger(contact) {
   const shift=Math.hypot(...minus(d.baseline.uv[i],d.refined.uv[i]));
   active=new Set(stats.active_indices);
   $('title').textContent=hasContacts?finger[0].toUpperCase()+finger.slice(1)+' finger refinement':'No contact selected';
-  const target=d.chord_guess?d.chord_guess+' shape, target string '+string+', fret '+fret+'. ':
+  const shape=d.chord_shape?d.chord_shape+' shape at offset +'+d.fret_offset:d.chord_guess+' shape';
+  const target=d.chord_guess?shape+', target string '+string+', fret '+fret+'. ':
     ['automatic_chord','guessed_chord'].includes(d.contact_source)?'Automatic target string '+string+', fret '+fret+'. ':'';
   $('motion').textContent=hasContacts?target+'The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.':
     'Both panels show the HaMeR pose. The highlighted segment is a nearest-segment diagnostic.';
