@@ -6,7 +6,7 @@ The synthetic test uses known hover and penetration offsets to check the optimiz
 
 ## Get started
 
-Clone [the repo](https://github.com/Rishindrum/3d-deep-learning-final) or fetch the branch containing the pilot. The repo includes the frames and the pilot outputs under `outputs/hamer/`. Use `data-geometry` as the integration branch until the pilot is merged into `main`. Open the cloned repo in Codex and use your assignment prompt below. Start with [01_Pilot_index.png](data/guitar/frames/01_Pilot_index.png).
+Clone [the repo](https://github.com/Rishindrum/3d-deep-learning-final) or update your workstream branch from `main`. The hand and fretboard exports live under `outputs/hamer/`. Open the repo in Codex and use your assignment prompt below. Start with [01_Pilot_index.png](data/guitar/frames/01_Pilot_index.png).
 
 ## Message to the team
 
@@ -48,4 +48,6 @@ Use the original PNG filename as the sample ID. Pilot pixels are measured from t
 
 The evaluator opens the original single-note image and records the played string and fret, the finger if visible, and the visible fingertip pixel if it can be located confidently. The optimizer uses HaMeR's prediction and the grid without these answers. Once baseline and refined poses are saved, apply the same candidate-reading rule to both using the same fingertip and grid. Compare the resulting string/fret predictions and pixel errors on the same eligible frames. Report any contact selected internally by the optimizer separately if it differs from the contact read from the final pose. Mark ambiguities and report the count per metric. With one view, plane violations are a model-based diagnostic. Physical penetration requires independent depth and surface validation.
 
-The pilot folder is the first complete export. Other frame directories are pending until both the baseline and the per-frame fretboard are available. Use `06_Empty_fretboard` as a geometry control. Run baseline and refinement on the pilot and check the projected grid and fingertip alignment together before processing the remaining usable frames.
+All 13 frames have fretboard exports, and the 12 fretting-hand frames have selected HaMeR baselines. The pilot and the three single-note frames (`11_` through `13_`) are the first evaluation set to label and score. Use `pilot_overlay.png` for the combined image check. Use the chord frames as additional examples or failure cases while their individual contacts are unlabeled. For paired scores, use only frames with independent labels and both predictions. Use `06_Empty_fretboard` as a geometry control without a hand baseline.
+
+Finish the current rigid-geometry comparison first. A later string-pressing experiment can add a supplied finger/string/fret target and a model of the string seating against the fret crown. For that experiment, compare generic contact and functional fretting as separate outputs. A supplied target is scored for attainment. The existing blind experiment scores whether the refinement recovers the held-out string and fret.

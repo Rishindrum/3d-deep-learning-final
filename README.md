@@ -64,6 +64,12 @@ Run one real sample end to end using `01_Pilot_index.png`.
 
 ## Pilot data contract
 
+The three additional single-note frames have independently fitted fretboard grids. Their landmarks are in `docs/single_note_fretboard_landmarks/`, and each frame's `outputs/hamer/<frame-stem>/` folder contains its fretboard JSON and overlay. To reproduce any of these fits, pass its JSON as `--landmarks` to `register_pilot_fretboard.py` with `--spans-mm 36 43.5`, `--calibration outputs/hamer/camera.json`, and the corresponding frame folder as `--output`.
+
+The eight chord frames and the empty-board control use landmarks in `docs/chord_fretboard_landmarks/`. The fit uses visible intersections and projects the grid through the regions covered by the hand.
+
+From WSL, run `bash scripts/run_hamer_frames.sh` from the project root to process the fretting-hand frames. It skips complete exports and skips the empty-board control. Use `bash scripts/run_single_note_hamer.sh` to limit it to the three additional single-note frames. Both scripts use the Linux Python in `~/miniforge3/envs/hamer/bin/python` directly. Set `HAMER_PYTHON` if your environment is elsewhere. The HaMeR checkout defaults to `~/hamer`, or you can pass its path as the first argument. Review combined overlays and select the fretting hand manually if a frame produces multiple meshes. Finished frame folders have both `fretboard.json` and `baseline_hand.json`.
+
 - Use the original PNG filename as the sample identifier. Store image dimensions and report 2D points in pixels from the top-left, with x to the right and y down.
 - Share camera intrinsics, distortion coefficients, and whether the image and points are in the distorted or undistorted pixel coordinates. Use the same convention in all projections for a given sample.
 - Export the hand joints or mesh and fretboard geometry in a shared camera frame in millimeters. Use x right, y down, and positive z away from the camera. Convert the model outputs into that convention and document the joint ordering.
