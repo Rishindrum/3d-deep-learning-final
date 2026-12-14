@@ -4,13 +4,13 @@ The demo should show how contact-aware refinement changes the HaMeR reconstructi
 
 ## Research presentation
 
-**Can a hand look right in the image and still play the wrong note?** Start with the guitar viewer and rotate it to show how two fingertip depths share an image location. Use the [ablation figure and results](docs/depth_ablation.md) for the quantitative part of the talk.
+**Can a hand look right in the image and still play the wrong note?** Start with the guitar viewer and rotate it to show how two fingertip depths share an image location. Use the [held-out results and figure](docs/heldout_and_sensor_evidence.md) for the quantitative part of the talk.
 
 1. **Show the ambiguity.** Use a single-note photo. Show the same fingertip projection from the camera and the side. Explain how a small error can change the selected finger or target.
 2. **Show the correction.** A predicted press supplies an estimated key and finger. Intersect the viewing ray with the expected contact height. Nearby presses vote on depth. Separate votes by hand and downweight weaker detections.
-3. **Show the measured result.** On six validation typists with independent simulated hand drift at 6 mm, active marker error fell from 3.91 to 3.01 mm and finger-plus-key agreement at logged times rose from 61.0% to 64.7%. Show the near-clean cost and the 1.58% of 6 mm onsets worsened by over 2 mm.
-4. **Explain what transfers.** The same ray geometry works for strings. Multiple positions can sound the same note. In simulation, keeping alternatives helped when the pitch cue was wrong. The lowest-finger baseline still won on action readout, and the new fixed rule skipped all four real photos.
-5. **Close with the evidence needed next.** Measure actual estimator errors using video and independent 3D positions. The current experiment uses measured motion with simulated input errors. Show the dynamic calibration check and explain why that distinction matters.
+3. **Show the measured result.** On six held-out typists with independent simulated hand drift at 6 mm, active marker error fell from 3.81 to 3.14 mm and finger-plus-key agreement at logged times rose from 56.5% to 57.9%. Show the near-clean cost and the 3.29% of 6 mm onsets worsened by over 2 mm.
+4. **Explain what transfers.** The same ray geometry works for strings. Multiple positions can sound the same note. Pair microphone-derived pitch estimates with separately simulated guitar poses at the same reference pitch. Geometry and soft pitch evidence selected the right finger, string and fret in 79.9% of these paired cases, compared with 38.4% for geometry alone. The fixed geometry rule skipped all four real photos.
+5. **Close with the evidence needed next.** Measure actual estimator errors using video and independent 3D positions. The held-out typing result uses measured motion with simulated input errors. Show the single-recording video pilot. Keyboard-projected event features raised matched video onsets from 2 to 16 of 56 and reduced median fingertip error from 53.33 to 42.99 mm. The remaining error and the alignment outliers set the scope of that result.
 
 ## Original guitar demo
 

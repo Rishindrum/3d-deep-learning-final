@@ -60,6 +60,8 @@ On guitar, the estimated median advantage over the lowest-finger control was 1.4
 
 ## Decision for the next study
 
+The frozen evaluation on the six originally sealed typists is now available with the camera, guitar audio and piano follow-up. [Held-out and sensor results](heldout_and_sensor_evidence.md)
+
 Use the per-hand weighted rule as the primary automatic method and the earlier conservative rule, full-weight option and shared estimate as controls. Keep near-clean inputs and report tail error, action agreement and harm together. These are exploratory validation results after method development. The six sealed typing participants remain available for one frozen evaluation. For a camera-estimator claim, first resolve the [dynamic registration discrepancy](typing_video_qualification.md) and measure reference uncertainty on independent frames. For guitar, model the finite neck footprint and test whether real audio can support correct actions at matched coverage.
 
 ## Reproduce

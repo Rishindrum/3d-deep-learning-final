@@ -11,6 +11,8 @@ The string is the contact target. The surface below it is the collision boundary
 
 ## Generalization benchmark
 
+The [held-out typing and sensor experiments](docs/heldout_and_sensor_evidence.md) report the frozen six-person evaluation, the real typing video pilot, microphone-derived guitar pitch cues and piano timing robustness.
+
 The [latest ablations and presentation figure](docs/depth_ablation.md) compare pooling presses across both hands with estimating one depth correction per hand. They also test when better synthetic guitar pose estimates yield the right finger, string and fret.
 
 The [typing pose pilot](docs/typing_pose.md) measures real motion-capture fingertip recovery under controlled depth errors and checks how often a correction causes harm. It builds on the [team's typing motion benchmark](docs/typing_motion.md).

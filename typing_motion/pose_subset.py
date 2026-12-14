@@ -111,11 +111,6 @@ def prepare_subset(data, out, *, split="validation"):
         dump(out / f"audit-{p}.json", audit)
         print(f"Prepared {p}", flush=True)
 
-    def prepare_missing(participant):
-        expected = (out / "observations" / f"{participant}.npz", out / "references" / f"{participant}.npz", out / f"audit-{participant}.json")
-        if not all(path.is_file() for path in expected):
-            prepare_one(participant)
-
     with ThreadPoolExecutor(max_workers=6) as pool:
-        list(pool.map(prepare_missing, selected))
+        list(pool.map(prepare_one, selected))
     dump(out / "manifest.json", manifest)

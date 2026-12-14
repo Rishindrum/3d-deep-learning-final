@@ -43,20 +43,9 @@ def paired_effects(people):
     out = {}
     for condition in next(iter(people.values())):
         out[condition] = {}
-        for method in (
-            "oracle",
-            "wrong_digit",
-            "predicted_ungated",
-            "predicted_gated",
-            "gaussian",
-            "zero_prior",
-            "wide",
-            "wide_shared",
-            "wide_partial",
-            "broad",
-            "weighted",
-            "per_hand",
-        ):
+        for method in next(iter(people.values()))[condition]:
+            if method in ("smoothed", "raw"):
+                continue
             changes = np.array(
                 [
                     p[condition][method]["active_median_mm"]
@@ -73,27 +62,8 @@ def paired_effects(people):
     return out
 
 
-def run(data, records, output, prepare_data, independent_hands=False, split="validation"):
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    if prepare_data:
-        prepare_subset(data, records, split=split)
-    manifest = json.loads((records / "manifest.json").read_text())
-    train = manifest["splits"]["train"][:3]
-    participants = manifest["splits"][split]
-    if not set(train + participants).issubset(manifest["prepared_people"]):
-        raise ValueError(f"Prepare the {split} split before evaluation")
-    keys, _ = layout(data / LAYOUT)
-    plane = Plane.fit(keys, Observation.read(records / "observations" / f"{train[0]}.npz"))
+def train_detector(development, plane):
     centers = plane.centers
-
-    def read(p):
-        obs = Observation.read(records / "observations" / f"{p}.npz")
-        with np.load(records / "references" / f"{p}.npz") as f:
-            references = supported(Tracks(obs, plane), f["events"])
-        return obs.time_ms, pose.to_local(obs, plane), references
-
-    development = [read(p) for p in train]
     offsets = pose.fit_marker_offsets([(clean, refs) for _, clean, refs in development], centers)
     spread = pose.fit_marker_spread(
         [(clean, refs) for _, clean, refs in development], centers, offsets
@@ -112,6 +82,45 @@ def run(data, records, output, prepare_data, independent_hands=False, split="val
     cutoff = choose_threshold(curves)
     broad_cutoff = choose_threshold(curves, target=0.7)
     model = fit_models(samples)
+
+    return offsets, spread, model, cutoff, broad_cutoff
+
+
+def run(
+    data,
+    records,
+    output,
+    prepare_data,
+    independent_hands=False,
+    split="validation",
+    adaptive_study=False,
+):
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    if prepare_data:
+        prepare_subset(data, records, split=split)
+    manifest = json.loads((records / "manifest.json").read_text())
+    train = manifest["splits"]["train"][:3]
+    participants = manifest["splits"][split]
+    required = [
+        records / folder / f"{participant}.npz"
+        for participant in train + participants
+        for folder in ("observations", "references")
+    ]
+    if not all(path.is_file() for path in required):
+        raise ValueError(f"Prepare the {split} split before evaluation")
+    keys, _ = layout(data / LAYOUT)
+    plane = Plane.fit(keys, Observation.read(records / "observations" / f"{train[0]}.npz"))
+    centers = plane.centers
+
+    def read(p):
+        obs = Observation.read(records / "observations" / f"{p}.npz")
+        with np.load(records / "references" / f"{p}.npz") as f:
+            references = supported(Tracks(obs, plane), f["events"])
+        return obs.time_ms, pose.to_local(obs, plane), references
+
+    development = [read(p) for p in train]
+    offsets, spread, model, cutoff, broad_cutoff = train_detector(development, plane)
 
     people, detection = {}, {}
     for i, p in enumerate(participants):
@@ -191,6 +200,8 @@ def run(data, records, output, prepare_data, independent_hands=False, split="val
                 digits = slice(5 * hand, 5 * hand + 5)
                 per_hand[:, digits] = corrected_hand[:, digits]
             options["per_hand"] = per_hand
+            if adaptive_study:
+                options["adaptive"] = pose.adaptive_pooling(start, options["weighted"], per_hand)
             condition = str(amplitude)
             people[p][condition] = {
                 name: pose.evaluate_pose(clean, xyz, start.xyz, refs, centers, offsets)
@@ -240,13 +251,24 @@ if __name__ == "__main__":
     parser.add_argument(
         "--prepare",
         action="store_true",
-        help="Download and prepare the nine selected motion tracks",
+        help="Prepare training tracks and the selected evaluation split",
     )
     parser.add_argument(
         "--independent-hands",
         action="store_true",
-        help="Give each validation hand independent drift.",
+        help="Give each evaluated hand independent drift.",
     )
     parser.add_argument("--split", choices=("validation", "test"), default="validation")
+    parser.add_argument("--adaptive-study", action="store_true")
     args = parser.parse_args()
-    run(args.data, args.records, args.output, args.prepare, args.independent_hands, args.split)
+    if args.adaptive_study and args.split == "test":
+        parser.error("The adaptive study is validation-only")
+    run(
+        args.data,
+        args.records,
+        args.output,
+        args.prepare,
+        args.independent_hands,
+        args.split,
+        args.adaptive_study,
+    )

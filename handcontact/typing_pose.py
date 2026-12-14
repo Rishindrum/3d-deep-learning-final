@@ -190,6 +190,19 @@ def refine(
     return np.where(pose.visible[..., None], result, pose.xyz)
 
 
+def adaptive_pooling(start, shared, separate):
+    """Favor per-hand correction when the two estimates disagree about depth."""
+    shift = (separate - start.xyz) @ RAY
+    by_hand = shift.reshape(len(shift), 2, 5)
+    visible = start.visible.reshape(by_hand.shape)
+    center = (by_hand * visible).sum(axis=2) / visible.sum(axis=2).clip(min=1)
+    disagreement = np.abs(center[:, 0] - center[:, 1])
+    # With weak or similar estimates the shared update provides shrinkage.
+    # The 3 mm pilot width is close to the development marker scatter.
+    mix = (1 - np.exp(-0.5 * (disagreement / 3.0) ** 2))[:, None, None]
+    return shared + mix * (separate - shared)
+
+
 def evaluate_pose(reference, xyz, smooth_xyz, refs, centers, offsets):
     """Evaluate against measured marker positions and score onset-conditioned readout."""
     frame, key, digit = event_indices(refs)
