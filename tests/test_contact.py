@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from contact_geometry import HAMER, check_frame, plane, read_contact, read_json, segments
+from chord_selection import choose_contacts, ranked_strings
 from evaluate_contact import compare, compare_chord, pixels, summarize, summarize_chords
 from refine_contact import controlled, project, refine, solve, tensor, write_comparison
 
@@ -204,6 +205,49 @@ class ContactTest(unittest.TestCase):
         self.assertEqual(row["exact_match"], dict(baseline=True, refined=False))
         ref["contacts_complete"] = False
         self.assertIsNone(compare_chord(ref, baseline, refined, self.board, self.camera)["exact_match"]["refined"])
+
+    def test_automatic_assignment_infers_strings_frets_and_free_fingers(self):
+        keys = [(s, f) for s in (1, 2, 3) for f in (1, 2)]
+        projected = np.array([[[20*(f-1), 10*s], [20*f, 10*s]] for s, f in keys])
+        fingers = ("index", "little", "middle", "ring")
+        points = np.array([[9, 14], [9, 60], [9, 10], [31, 30]])
+        options = ranked_strings(points, keys, projected, np.zeros((4, 6)))
+        _, choices = choose_contacts(fingers, options)
+        self.assertEqual([(r["finger"], r["string"], r["fret"]) for r in choices],
+                         [("index", 2, 1), ("middle", 1, 1), ("ring", 3, 2)])
+        self.assertEqual(len(choose_contacts(fingers, options, 2)[1]), 2)
+        self.assertEqual(choose_contacts(fingers, options, 0)[1], [])
+        with self.assertRaisesRegex(ValueError, "distinct strings"):
+            choose_contacts(fingers, options, 4)
+
+    def test_no_contact_preserves_mesh_and_exports_comparison(self):
+        hand = deepcopy(self.hand)
+        for tip in hand["fingertips"].values():
+            tip["hamer_target_pixel"] = [0, 0]
+        result = refine(hand, self.board, self.camera, automatic_chord=True)
+        self.assertEqual(result["selected_contacts"], [])
+        self.assertEqual(result["vertices_mm"], hand["vertices_mm"])
+        self.assertEqual(result["fingertips"], hand["fingertips"])
+        self.assertEqual(result["contact_source"], "automatic_chord")
+        with TemporaryDirectory() as tmp:
+            write_comparison(Path(tmp), hand, result, self.board, self.camera)
+            self.assertIn('"contact_count":0', (Path(tmp)/"comparison.html").read_text(encoding="utf-8"))
+
+    def test_complete_chord_labels_count_extra_and_missed_automatic_contacts(self):
+        reference = dict(sample_id=self.hand["sample_id"], contacts_complete=True, contacts=[
+            dict(finger="index", string=2, fret=1, contact_status="verified", pixel_status="unavailable"),
+            dict(finger="middle", string=4, fret=2, contact_status="verified", pixel_status="unavailable"),
+        ])
+        refined = dict(self.hand, contact_source="automatic_chord",
+                       contact_selection=dict(requested_count=None),
+                       selected_contacts=[dict(finger="index", string=2, fret=1),
+                                          dict(finger="ring", string=5, fret=3)])
+        row = compare_chord(reference, self.hand, refined, self.board, self.camera)
+        self.assertEqual(row["selection"], dict(correct=1, extra=1, missed=1,
+                                                exact_match=False, count_supplied=False))
+        self.assertEqual(summarize_chords([row])["automatic_selection"]["inferred_count"]["missed"], 1)
+        reference["contacts_complete"] = False
+        self.assertNotIn("selection", compare_chord(reference, self.hand, refined, self.board, self.camera))
 
 
 if __name__ == "__main__":

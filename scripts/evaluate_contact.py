@@ -91,12 +91,19 @@ def compare_chord(reference, baseline, refined, board, camera):
     eligible = reference.get("contacts_complete") is True and all(
         row["contact_eligible"] for row in rows.values()
     )
-    return dict(sample_id=reference["sample_id"], fingers=rows,
-                contact_source=refined.get("contact_source"),
-                optimizer_choices=refined.get("selected_contacts", []),
-                chord_eligible=eligible,
-                exact_match={name: all(row[name]["exact_match"] for row in rows.values())
-                             if eligible else None for name in POSES})
+    source = refined.get("contact_source")
+    choices = refined.get("selected_contacts", [])
+    result = dict(sample_id=reference["sample_id"], fingers=rows, contact_source=source,
+                  optimizer_choices=choices, chord_eligible=eligible,
+                  exact_match={name: all(row[name]["exact_match"] for row in rows.values())
+                               if eligible else None for name in POSES})
+    if eligible and source == "automatic_chord":
+        expected = {(c["finger"], c["string"], c["fret"]) for c in reference["contacts"]}
+        actual = {(c["finger"], c["string"], c["fret"]) for c in choices}
+        result["selection"] = dict(correct=len(expected & actual), extra=len(actual - expected),
+                                   missed=len(expected - actual), exact_match=actual == expected,
+                                   count_supplied=refined["contact_selection"]["requested_count"] is not None)
+    return result
 
 
 def summarize_chords(rows):
@@ -117,6 +124,17 @@ def summarize_chords(rows):
             if eligible else None,
             median_error_px=median(row[name]["mark_distance_px"] for row in marked) if marked else None,
         )
+    selection = [row["selection"] for row in eligible if "selection" in row]
+    if selection:
+        summary["automatic_selection"] = {}
+        for name, count_supplied in (("inferred_count", False), ("supplied_count", True)):
+            selected = [row for row in selection if row["count_supplied"] == count_supplied]
+            if selected:
+                summary["automatic_selection"][name] = dict(
+                    chord_n=len(selected), exact_matches=sum(row["exact_match"] for row in selected),
+                    correct=sum(row["correct"] for row in selected),
+                    extra=sum(row["extra"] for row in selected), missed=sum(row["missed"] for row in selected),
+                )
     return summary
 
 

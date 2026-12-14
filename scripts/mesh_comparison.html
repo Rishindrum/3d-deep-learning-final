@@ -47,6 +47,7 @@ const unit=a=>a.map(x=>x/Math.hypot(...a));
 const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
 const ids=new Map(d.keys.map((key,i)=>[key.join(),i])), at=(s,f)=>ids.get([s,f].join());
 const N=d.normal;
+const hasContacts=d.contact_count!==0;
 let fret, i, a, U, V, origin, active, readings, stats;
 const photo=new Image(), poses=[d.baseline,d.refined], panels=[...document.querySelectorAll('article')];
 const fmt=x=>x.toFixed(2), colors=[[79,191,240],[80,217,168]];
@@ -63,13 +64,18 @@ function selectFinger(contact) {
   const delta=Math.hypot(...minus(d.refined.xyz[i],anchor));
   const shift=Math.hypot(...minus(d.baseline.uv[i],d.refined.uv[i]));
   active=new Set(stats.active_indices);
-  $('title').textContent=finger[0].toUpperCase()+finger.slice(1)+' finger refinement';
-  $('motion').textContent='The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.';
+  $('title').textContent=hasContacts?finger[0].toUpperCase()+finger.slice(1)+' finger refinement':'No contact selected';
+  const target=d.contact_source==='automatic_chord'?'Automatic target string '+string+', fret '+fret+'. ':'';
+  $('motion').textContent=hasContacts?target+'The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.':
+    'Both panels show the HaMeR pose. The highlighted segment is a nearest-segment diagnostic.';
   panels.forEach((panel,k)=>{
   const pose=poses[k], read=readings[k], plane=dot(minus(pose.xyz[i],a),N);
   panel.querySelector('span').textContent='String '+read.string+' · fret '+read.fret;
-  const metrics=[['Gap to string',fmt(read.distance_mm)+' mm'],['Plane offset',(plane>=0?'+':'')+fmt(plane)+' mm'],
-                 ['Deepest pad offset',fmt(k?(Math.abs(stats.min_pad_offset_after_mm)<1e-8?0:stats.min_pad_offset_after_mm):stats.min_pad_offset_before_mm)+' mm']];
+  const metrics=[['Gap to string',fmt(read.distance_mm)+' mm'],['Plane offset',(plane>=0?'+':'')+fmt(plane)+' mm']];
+  if (hasContacts) {
+    const offset=k?stats.min_pad_offset_after_mm:stats.min_pad_offset_before_mm;
+    metrics.push(['Deepest pad offset',fmt(Math.abs(offset)<1e-8?0:offset)+' mm']);
+  }
   const list=panel.querySelector('dl');
   list.replaceChildren();
   for(const [label,value] of metrics) {
@@ -80,7 +86,7 @@ function selectFinger(contact) {
 }
 let mode='side',yaw=Math.PI/2,pitch=0,drag;
 function render(ctx,k) {
-  const pose=poses[k], read=readings[k], full=$('full').checked, rgb=colors[k];
+  const pose=poses[k], read=readings[k], full=!hasContacts||$('full').checked, rgb=colors[k];
   const W=ctx.canvas.width,H=ctx.canvas.height, isPhoto=mode==='photo';
   ctx.fillStyle='#102933';ctx.fillRect(0,0,W,H);
   const scale=full ? 3.6 : (mode==='side' ? 9.65 : 7.6);
