@@ -9,6 +9,14 @@ We test the refinement in two ways:
 
 The string is the contact target. The surface below it is the collision boundary. Distances to the current estimated string plane describe the model's geometry. A physical depth claim would require an independently validated hand position and board surface. See [the team handoff](TEAM_HANDOFF.md) for the shared experiment and each person's role.
 
+## Generalization benchmark
+
+See the [research sprint and agent assignments](docs/handoffs/README.md) for the typing, 3D refinement and piano experiments.
+
+The [first research milestone](docs/milestone_1_results.md) compares automatic finger and target selection with absolute pose recovery on synthetic strings, keys and buttons. The [experiment protocol](docs/research_plan.md) includes commands for generating the 3,000 examples, running the baselines and ablations, and reproducing the guitar sensitivity study.
+
+The [PianoVAM benchmark](docs/pianovam_results.md) measures whether a brief sequence of video-derived hand landmarks helps recover when a key was pressed and which finger pressed it. It includes a performer-disjoint comparison and reproduction commands.
+
 ## Inspect the coarse HaMeR result first
 
 Open the [interactive pilot report](outputs/evaluation/01_Pilot_index/baseline.html) in a local browser. Keep it in this checkout so it can load the original PNG. Choose **Photo**, **Raw HaMeR**, then **Registered** to compare the same crop. Select **Index** and switch to **Side view** to see the gap along the string-plane normal. **Orbit in 3D** opens the existing full-scene viewer.
