@@ -1,4 +1,4 @@
-"""Refine a HaMeR mesh for an inferred single note or supplied chord contacts."""
+"""Refine a HaMeR mesh for inferred or supplied fretting contacts."""
 
 import argparse
 import json
@@ -14,6 +14,8 @@ from scipy.optimize import Bounds, minimize
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
+from chord_selection import (MIN_SHAPE_ANCHORS, SELECTION_SETTINGS, choose_contacts, guess_chord,
+                             position_scores, ranked_strings)
 from contact_geometry import (DISTORTION, HAMER, check_frame, plane, read_contact,
                               read_json, save_json, segments, vector)
 
@@ -40,7 +42,7 @@ def project(x, camera):
     return torch.stack((k[0][0]*xd + k[0][2], k[1][1]*yd + k[1][2]), dim=-1)
 
 
-def solve(tips, candidates, camera, surface, clearance_mm=None):
+def solve(tips, candidates, camera, surface, clearance_mm=None, *, return_energies=False):
     """Optimize one point per finger/segment hypothesis, then take minimum energy.
 
     A board exists only in the controlled scene, where its plane is infinite
@@ -83,6 +85,8 @@ def solve(tips, candidates, camera, surface, clearance_mm=None):
         costs = energy(residuals(x))
         if not torch.isfinite(costs).all() or (x[:, 2] <= 0).any():
             raise RuntimeError("Optimization returned invalid coordinates or loss")
+        if return_energies:
+            return costs.numpy().reshape(len(tips), len(candidates))
         i = int(costs.argmin())
         name, (s, f) = hypotheses[i]
 
@@ -193,7 +197,7 @@ def contour_targets(image, uv, faces, active, pad):
     return ids[keep], tensor(outward[keep]), tensor(offsets)
 
 
-def refine_mesh(hand, camera, surface, contacts, image):
+def refine_mesh(hand, camera, surface, contacts, image, *, max_iter=None):
     """Fit the supplied contacts jointly, with shared mesh regularization.
 
     The distal pad approaches the chosen string from the camera-facing side.
@@ -282,7 +286,8 @@ def refine_mesh(hand, camera, surface, contacts, image):
 
     initial = np.zeros_like(lower)
     result = minimize(objective, initial.ravel(), jac=True, method="L-BFGS-B",
-                      bounds=Bounds(lower.ravel(), np.inf), options={"maxiter": cfg["max_iter"]})
+                      bounds=Bounds(lower.ravel(), np.inf),
+                      options={"maxiter": cfg["max_iter"] if max_iter is None else max_iter})
     if not result.success:
         raise RuntimeError(f"Mesh optimization failed: {result.message}")
     fitted = xyz.copy()
@@ -313,17 +318,58 @@ def refine_mesh(hand, camera, surface, contacts, image):
     return fitted, stats
 
 
-def refine(hand, board, camera, image=None, *, contacts=None):
-    """Fit supplied finger/string/fret hypotheses, or search for one by default."""
+def refine(hand, board, camera, image=None, *, contacts=None, automatic_chord=False,
+           contact_count=None, shape_guided=False):
+    """Fit supplied contacts, choose a chord, or search for a single note by default."""
     candidates = segments(board)
     surface = plane(board)
     tips = {k: t for k, t in hand["fingertips"].items() if k != "thumb"}
+    if automatic_chord and shape_guided:
+        raise ValueError("Choose free contact assignment or chord shape matching")
+    if (automatic_chord or shape_guided) and contacts is not None:
+        raise ValueError("Use automatic selection or supply contacts")
+    if contact_count is not None and not automatic_chord:
+        raise ValueError("Contact count requires automatic chord selection")
     proposal = None
-    if contacts is None:
+    selection = None
+    mesh_settings = dict(MESH_SETTINGS)
+    source = "supplied"
+    if automatic_chord or shape_guided:
+        fingers = sorted(tips)
+        if not fingers:
+            raise ValueError("No candidate fretting fingers")
+        energy = solve(tips, candidates, camera, surface, return_energies=True)
+        projected = project(tensor(list(candidates.values())), camera).numpy()
+        targets = np.asarray([tips[name]["hamer_target_pixel"] for name in fingers])
+        keys = list(candidates)
+        scores, pixel_gaps = position_scores(targets, keys, projected, energy)
+        options = ranked_strings(keys, scores, pixel_gaps, energy)
+        shape = None
+        if shape_guided:
+            shape, rankings = guess_chord(fingers, keys, scores, pixel_gaps, energy)
+        if shape is None:
+            cost, choices = choose_contacts(fingers, options, contact_count)
+        else:
+            cost, choices = shape["cost"], shape["contacts"]
+        contacts = [{key: choice[key] for key in ("finger", "string", "fret")} for choice in choices]
+        selection = dict(cost=cost, requested_count=contact_count, chosen=choices,
+                         free_fingers=sorted(set(fingers) - {row["finger"] for row in contacts}),
+                         candidates=dict(zip(fingers, options)), settings=SELECTION_SETTINGS)
+        if shape_guided:
+            selection.update(chord_guess=shape["chord"] if shape else None,
+                             chord_shape=shape["shape"] if shape else None,
+                             fret_offset=shape["fret_offset"] if shape else None,
+                             equivalent_chords=shape["equivalent_chords"] if shape else [],
+                             shape_rankings=rankings, minimum_anchors=MIN_SHAPE_ANCHORS,
+                             fallback_to_free_assignment=shape is None)
+        mesh_settings["max_iter"] = 3 * MESH_SETTINGS["max_iter"]
+        source = "guessed_chord" if shape_guided else "automatic_chord"
+    elif contacts is None:
         if not tips:
             raise ValueError("No candidate fretting fingers")
         proposal = solve(tips, candidates, camera, surface)
         contacts = [proposal["selected_contact"]]
+        source = "inferred"
 
     selected = {}
     for contact in contacts:
@@ -334,11 +380,16 @@ def refine(hand, board, camera, image=None, *, contacts=None):
         if any(type(value) is not int for value in key) or key not in candidates:
             raise ValueError(f"Contact outside registered grid: {key}")
         selected[name] = key
-    if not selected:
+    if not selected and not (automatic_chord or shape_guided):
         raise ValueError("Supply at least one contact for constrained refinement")
 
-    fitted, stats = refine_mesh(hand, camera, surface,
-                                {name: candidates[key] for name, key in selected.items()}, image)
+    if selected:
+        fitted, stats = refine_mesh(hand, camera, surface,
+                                   {name: candidates[key] for name, key in selected.items()}, image,
+                                   max_iter=mesh_settings["max_iter"])
+    else:
+        fitted = np.asarray(hand["vertices_mm"])
+        stats = dict(iterations=0, active_vertices=0, active_indices=[], fingers={})
     output = {k: deepcopy(hand[k]) for k in ("sample_id", "coordinate_system",
                                               "pixel_coordinates", "fingertips")}
     details = {}
@@ -360,11 +411,13 @@ def refine(hand, board, camera, image=None, *, contacts=None):
                    signed_distance_to_flat_string_plane_mm=signed)
         details[name] = dict(before=before, after=after, pose_contact=read_contact(point, candidates))
 
-    output.update(selected_contacts=contacts, contact_source="inferred" if proposal else "supplied",
-                  contact_diagnostics=details, settings={**SETTINGS, "mesh": MESH_SETTINGS},
+    output.update(selected_contacts=contacts, contact_source=source,
+                  contact_diagnostics=details, settings={**SETTINGS, "mesh": mesh_settings},
                   mesh_diagnostics=stats, representation="mesh", vertices_mm=fitted.tolist(),
                   faces=hand["faces"], mesh_indexing=hand["mesh_indexing"],
                   board_collision="disabled: unverified clearance and board surface")
+    if selection is not None:
+        output["contact_selection"] = selection
     if len(selected) == 1:
         output.update(selected_contact=contacts[0], **next(iter(details.values())))
     if proposal:
@@ -382,14 +435,24 @@ def write_comparison(folder, hand, refined, board, camera):
     grid = board["fret_wire_points_mm"]
     image = Path("data/guitar/frames") / hand["sample_id"]
     grid_segments = segments(board)
+    selected = refined["selected_contacts"]
+    choices = selected
+    if not choices:
+        name = next(iter(hand["fingertips"]))
+        nearest = read_contact(vector(hand["fingertips"][name]["point_mm"]), grid_segments)
+        choices = [dict(finger=name, **nearest)]
     contacts = []
-    for choice in refined["selected_contacts"]:
+    for choice in choices:
         name = choice["finger"]
         contacts.append(dict(choice=choice, vertex=hand["fingertips"][name]["vertex_index"],
-                             stats=refined["mesh_diagnostics"]["fingers"][name],
+                             stats=refined["mesh_diagnostics"]["fingers"].get(name, dict(active_indices=[])),
                              readings=[read_contact(vector(pose["fingertips"][name]["point_mm"]), grid_segments)
                                        for pose in (hand, refined)]))
-    data = dict(sample=hand["sample_id"], contacts=contacts, faces=hand["faces"],
+    selection = refined.get("contact_selection", {})
+    data = dict(sample=hand["sample_id"], contacts=contacts, contact_count=len(selected),
+                contact_source=refined["contact_source"], faces=hand["faces"],
+                chord_guess=selection.get("chord_guess"), chord_shape=selection.get("chord_shape"),
+                fret_offset=selection.get("fret_offset"), equivalent_chords=selection.get("equivalent_chords", []),
                 normal=plane(board)[1].tolist(), image=quote(Path(os.path.relpath(image, folder)).as_posix()),
                 grid=coordinates([p["point_mm"] for p in grid]),
                 keys=[[p["string"], p["fret"]] for p in grid],
@@ -405,7 +468,20 @@ def main():
     parser.add_argument("samples", type=Path, nargs="*", help="HaMeR directories")
     parser.add_argument("--contact", action="append", nargs=3, metavar=("FINGER", "STRING", "FRET"),
                         help="Supply a contact hypothesis. Repeat for several fingers.")
+    method = parser.add_mutually_exclusive_group()
+    method.add_argument("--auto-chord", action="store_true", help="Infer a set of fretting contacts")
+    method.add_argument("--guess-chord", action="store_true", help="Infer a chord shape, fret offset, and contacts")
+    parser.add_argument("--contact-count", type=int, choices=range(5),
+                        help="Optionally fix the number of contacts in automatic chord mode")
+    parser.add_argument("--output-root", type=Path,
+                        help="Write a subdirectory per sample under this directory")
     args = parser.parse_args()
+    if args.command == "controlled" and (args.auto_chord or args.guess_chord or args.output_root):
+        parser.error("Chord selection and --output-root require refine")
+    if args.contact_count is not None and not args.auto_chord:
+        parser.error("--contact-count requires --auto-chord")
+    if (args.auto_chord or args.guess_chord) and args.contact:
+        parser.error("Chord selection and --contact cannot be used together")
     contacts = None
     if args.contact:
         if args.command != "refine" or len(args.samples) != 1:
@@ -429,11 +505,16 @@ def main():
         image = cv2.imread(str(Path("data/guitar/frames")/hand["sample_id"]), cv2.IMREAD_GRAYSCALE)
         if image is None or image.shape != (camera["image_height_px"], camera["image_width_px"]):
             raise ValueError("Expected original frame at the calibrated resolution")
-        output = refine(hand, board, camera, image, contacts=contacts)
-        save_json(folder/"refined_hand.json", output)
-        write_comparison(folder, hand, output, board, camera)
-        print(output["sample_id"], output["selected_contacts"])
-        print("Mesh comparison:", folder/"comparison.html")
+        output = refine(hand, board, camera, image, contacts=contacts, automatic_chord=args.auto_chord,
+                        contact_count=args.contact_count, shape_guided=args.guess_chord)
+        destination = args.output_root/folder.name if args.output_root else folder
+        save_json(destination/"refined_hand.json", output)
+        write_comparison(destination, hand, output, board, camera)
+        selection = output.get("contact_selection", {})
+        guess = selection.get("chord_guess")
+        label = f"{guess} ({selection['chord_shape']} shape, offset +{selection['fret_offset']})" if guess else ""
+        print(output["sample_id"], label, output["selected_contacts"])
+        print("Mesh comparison:", destination/"comparison.html")
 
 
 if __name__ == "__main__":

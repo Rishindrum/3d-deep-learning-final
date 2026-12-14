@@ -1,0 +1,1918 @@
+{
+  "revision": "bf69587774aa67d034664eed8f27fde33d7943ac",
+  "seed": 5372,
+  "groups": [
+    [
+      "2024-02-15_20-07-54"
+    ],
+    [
+      "2024-02-15_21-57-38",
+      "2024-02-17_22-33-45",
+      "2024-03-11_22-23-29",
+      "2024-04-08_22-49-18"
+    ],
+    [
+      "2024-02-22_11-58-09"
+    ],
+    [
+      "2024-09-04_19-52-57"
+    ],
+    [
+      "2024-09-05_13-25-10"
+    ]
+  ],
+  "packages": {
+    "numpy": "2.2.6",
+    "torch": "2.7.1+cpu",
+    "opencv-python-headless": "4.12.0.88",
+    "scipy": "1.18.1"
+  },
+  "audit": {
+    "2024-02-15_20-07-54": {
+      "notes": 157,
+      "manual": 150,
+      "candidate_misses": 4,
+      "pair_misses": 8,
+      "weak_front": 91,
+      "black": 99,
+      "max_pts_error_frames": 0.00200000000018008,
+      "mask": {
+        "mean_front_coverage": 0.5156238291494941,
+        "majority_covered": 81,
+        "max_pts_error_frames": 0.00200000000018008
+      }
+    },
+    "2024-02-15_21-57-38": {
+      "notes": 153,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 0,
+      "weak_front": 110,
+      "black": 104,
+      "max_pts_error_frames": 0.00200000000018008,
+      "mask": {
+        "mean_front_coverage": 0.8477508650519032,
+        "majority_covered": 129,
+        "max_pts_error_frames": 0.00200000000018008
+      }
+    },
+    "2024-02-17_22-33-45": {
+      "notes": 301,
+      "manual": 300,
+      "candidate_misses": 0,
+      "pair_misses": 7,
+      "weak_front": 135,
+      "black": 212,
+      "max_pts_error_frames": 0.0020000000004074536,
+      "mask": {
+        "mean_front_coverage": 0.626421731483291,
+        "majority_covered": 185,
+        "max_pts_error_frames": 0.0020000000004074536
+      }
+    },
+    "2024-02-22_11-58-09": {
+      "notes": 159,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 0,
+      "weak_front": 119,
+      "black": 1,
+      "max_pts_error_frames": 0.00200000000018008,
+      "mask": {
+        "mean_front_coverage": 0.8330003699593044,
+        "majority_covered": 130,
+        "max_pts_error_frames": 0.00200000000018008
+      }
+    },
+    "2024-03-11_22-23-29": {
+      "notes": 155,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 0,
+      "weak_front": 99,
+      "black": 31,
+      "max_pts_error_frames": 0.00200000000018008,
+      "mask": {
+        "mean_front_coverage": 0.8532827324478178,
+        "majority_covered": 138,
+        "max_pts_error_frames": 0.00200000000018008
+      }
+    },
+    "2024-04-08_22-49-18": {
+      "notes": 159,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 5,
+      "weak_front": 86,
+      "black": 43,
+      "max_pts_error_frames": 0.002000000000066393,
+      "mask": {
+        "mean_front_coverage": 0.697669256381798,
+        "majority_covered": 110,
+        "max_pts_error_frames": 0.002000000000066393
+      }
+    },
+    "2024-09-04_19-52-57": {
+      "notes": 152,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 2,
+      "weak_front": 89,
+      "black": 77,
+      "max_pts_error_frames": 0.00200000000018008,
+      "mask": {
+        "mean_front_coverage": 0.8027089783281735,
+        "majority_covered": 121,
+        "max_pts_error_frames": 0.00200000000018008
+      }
+    },
+    "2024-09-05_13-25-10": {
+      "notes": 151,
+      "manual": 150,
+      "candidate_misses": 0,
+      "pair_misses": 5,
+      "weak_front": 110,
+      "black": 60,
+      "max_pts_error_frames": 0.0020000000004074536,
+      "mask": {
+        "mean_front_coverage": 0.8257109466303078,
+        "majority_covered": 129,
+        "max_pts_error_frames": 0.0020000000004074536
+      }
+    }
+  },
+  "folds": [
+    {
+      "held": [
+        "2024-02-15_20-07-54"
+      ],
+      "train": [
+        "2024-02-15_21-57-38",
+        "2024-02-17_22-33-45",
+        "2024-02-22_11-58-09",
+        "2024-03-11_22-23-29",
+        "2024-04-08_22-49-18",
+        "2024-09-04_19-52-57",
+        "2024-09-05_13-25-10"
+      ],
+      "methods": {
+        "landmarks": {
+          "threshold": 0.44026899337768555,
+          "reachable": true,
+          "ap": 0.10166955402127814,
+          "matched_fp_min": 1858.2089552238806,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6687898089171974,
+          "precision": 0.10714285714285714,
+          "fp_min": 3917.910447761194,
+          "joint_recall": 0.54,
+          "detections": 980,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 62,
+              "recall": 0.6262626262626263
+            },
+            "white": {
+              "total": 58,
+              "matched": 43,
+              "recall": 0.7413793103448276
+            },
+            "weak": {
+              "total": 91,
+              "matched": 54,
+              "recall": 0.5934065934065934
+            },
+            "visible": {
+              "total": 66,
+              "matched": 51,
+              "recall": 0.7727272727272727
+            }
+          }
+        },
+        "rgb": {
+          "threshold": -1.3962681293487549,
+          "reachable": true,
+          "ap": 0.073471063369426,
+          "matched_fp_min": 2628.3582089552237,
+          "minutes": 0.22333333333333333,
+          "recall": 0.5414012738853503,
+          "precision": 0.07678410117434507,
+          "fp_min": 4576.119402985075,
+          "joint_recall": 0.36,
+          "detections": 1107,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 58,
+              "recall": 0.5858585858585859
+            },
+            "white": {
+              "total": 58,
+              "matched": 27,
+              "recall": 0.46551724137931033
+            },
+            "weak": {
+              "total": 91,
+              "matched": 50,
+              "recall": 0.5494505494505495
+            },
+            "visible": {
+              "total": 66,
+              "matched": 35,
+              "recall": 0.5303030303030303
+            }
+          }
+        },
+        "fusion": {
+          "threshold": 0.2187399765026341,
+          "reachable": true,
+          "ap": 0.15101140815827196,
+          "matched_fp_min": 1231.3432835820895,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6687898089171974,
+          "precision": 0.1191827468785471,
+          "fp_min": 3474.626865671642,
+          "joint_recall": 0.5266666666666666,
+          "detections": 881,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 61,
+              "recall": 0.6161616161616161
+            },
+            "white": {
+              "total": 58,
+              "matched": 44,
+              "recall": 0.7586206896551724
+            },
+            "weak": {
+              "total": 91,
+              "matched": 59,
+              "recall": 0.6483516483516484
+            },
+            "visible": {
+              "total": 66,
+              "matched": 46,
+              "recall": 0.696969696969697
+            }
+          }
+        },
+        "neighbor": {
+          "threshold": -0.6358873943317165,
+          "reachable": true,
+          "ap": 0.09901683181894547,
+          "matched_fp_min": 1979.1044776119404,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6624203821656051,
+          "precision": 0.09885931558935361,
+          "fp_min": 4244.776119402985,
+          "joint_recall": 0.5533333333333333,
+          "detections": 1052,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 63,
+              "recall": 0.6363636363636364
+            },
+            "white": {
+              "total": 58,
+              "matched": 41,
+              "recall": 0.7068965517241379
+            },
+            "weak": {
+              "total": 91,
+              "matched": 54,
+              "recall": 0.5934065934065934
+            },
+            "visible": {
+              "total": 66,
+              "matched": 50,
+              "recall": 0.7575757575757576
+            }
+          }
+        },
+        "lag": {
+          "threshold": -0.3217309067476025,
+          "reachable": true,
+          "ap": 0.10168676003582816,
+          "matched_fp_min": 1768.6567164179105,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6687898089171974,
+          "precision": 0.1099476439790576,
+          "fp_min": 3805.9701492537315,
+          "joint_recall": 0.5466666666666666,
+          "detections": 955,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 62,
+              "recall": 0.6262626262626263
+            },
+            "white": {
+              "total": 58,
+              "matched": 43,
+              "recall": 0.7413793103448276
+            },
+            "weak": {
+              "total": 91,
+              "matched": 60,
+              "recall": 0.6593406593406593
+            },
+            "visible": {
+              "total": 66,
+              "matched": 45,
+              "recall": 0.6818181818181818
+            }
+          }
+        },
+        "visible": {
+          "threshold": 0.20198918879032135,
+          "reachable": true,
+          "ap": 0.1374369828026154,
+          "matched_fp_min": 1423.8805970149253,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6815286624203821,
+          "precision": 0.11732456140350878,
+          "fp_min": 3604.4776119402986,
+          "joint_recall": 0.5466666666666666,
+          "detections": 912,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 62,
+              "recall": 0.6262626262626263
+            },
+            "white": {
+              "total": 58,
+              "matched": 45,
+              "recall": 0.7758620689655172
+            },
+            "weak": {
+              "total": 91,
+              "matched": 59,
+              "recall": 0.6483516483516484
+            },
+            "visible": {
+              "total": 66,
+              "matched": 48,
+              "recall": 0.7272727272727273
+            }
+          }
+        },
+        "outside_hand": {
+          "threshold": 0.22814791402933698,
+          "reachable": true,
+          "ap": 0.14612010926574898,
+          "matched_fp_min": 1240.2985074626865,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6560509554140127,
+          "precision": 0.12276519666269368,
+          "fp_min": 3295.5223880597014,
+          "joint_recall": 0.5266666666666666,
+          "detections": 839,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 58,
+              "recall": 0.5858585858585859
+            },
+            "white": {
+              "total": 58,
+              "matched": 45,
+              "recall": 0.7758620689655172
+            },
+            "weak": {
+              "total": 91,
+              "matched": 60,
+              "recall": 0.6593406593406593
+            },
+            "visible": {
+              "total": 66,
+              "matched": 43,
+              "recall": 0.6515151515151515
+            }
+          }
+        },
+        "inside_hand": {
+          "threshold": 0.8235489626896152,
+          "reachable": true,
+          "ap": 0.12811572316727105,
+          "matched_fp_min": 1611.9402985074628,
+          "minutes": 0.22333333333333333,
+          "recall": 0.5859872611464968,
+          "precision": 0.13049645390070921,
+          "fp_min": 2744.776119402985,
+          "joint_recall": 0.4666666666666667,
+          "detections": 705,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 50,
+              "recall": 0.5050505050505051
+            },
+            "white": {
+              "total": 58,
+              "matched": 42,
+              "recall": 0.7241379310344828
+            },
+            "weak": {
+              "total": 91,
+              "matched": 53,
+              "recall": 0.5824175824175825
+            },
+            "visible": {
+              "total": 66,
+              "matched": 39,
+              "recall": 0.5909090909090909
+            }
+          }
+        },
+        "mask_only": {
+          "threshold": 0.6501452786397705,
+          "reachable": true,
+          "ap": 0.14185955293791727,
+          "matched_fp_min": 1267.1641791044776,
+          "minutes": 0.22333333333333333,
+          "recall": 0.6178343949044586,
+          "precision": 0.1220125786163522,
+          "fp_min": 3125.3731343283584,
+          "joint_recall": 0.5,
+          "detections": 795,
+          "subgroups": {
+            "black": {
+              "total": 99,
+              "matched": 54,
+              "recall": 0.5454545454545454
+            },
+            "white": {
+              "total": 58,
+              "matched": 43,
+              "recall": 0.7413793103448276
+            },
+            "weak": {
+              "total": 91,
+              "matched": 55,
+              "recall": 0.6043956043956044
+            },
+            "visible": {
+              "total": 66,
+              "matched": 42,
+              "recall": 0.6363636363636364
+            }
+          }
+        }
+      }
+    },
+    {
+      "held": [
+        "2024-02-15_21-57-38",
+        "2024-02-17_22-33-45",
+        "2024-03-11_22-23-29",
+        "2024-04-08_22-49-18"
+      ],
+      "train": [
+        "2024-02-15_20-07-54",
+        "2024-02-22_11-58-09",
+        "2024-09-04_19-52-57",
+        "2024-09-05_13-25-10"
+      ],
+      "methods": {
+        "landmarks": {
+          "threshold": 0.362265408039093,
+          "reachable": true,
+          "ap": 0.06620256157614213,
+          "matched_fp_min": 1341.0190185489553,
+          "minutes": 2.366111111111111,
+          "recall": 0.4440104166666667,
+          "precision": 0.08084400189663347,
+          "fp_min": 1638.5536510918057,
+          "joint_recall": 0.38666666666666666,
+          "detections": 4218,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 170,
+              "recall": 0.4358974358974359
+            },
+            "white": {
+              "total": 378,
+              "matched": 171,
+              "recall": 0.4523809523809524
+            },
+            "weak": {
+              "total": 430,
+              "matched": 187,
+              "recall": 0.43488372093023253
+            },
+            "visible": {
+              "total": 338,
+              "matched": 154,
+              "recall": 0.4556213017751479
+            }
+          }
+        },
+        "rgb": {
+          "threshold": -2.6979949474334717,
+          "reachable": true,
+          "ap": 0.034018792907602825,
+          "matched_fp_min": 3492.228222587462,
+          "minutes": 2.366111111111111,
+          "recall": 0.4830729166666667,
+          "precision": 0.032966056513239736,
+          "fp_min": 4599.530406198638,
+          "joint_recall": 0.424,
+          "detections": 11254,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 181,
+              "recall": 0.4641025641025641
+            },
+            "white": {
+              "total": 378,
+              "matched": 190,
+              "recall": 0.5026455026455027
+            },
+            "weak": {
+              "total": 430,
+              "matched": 249,
+              "recall": 0.5790697674418605
+            },
+            "visible": {
+              "total": 338,
+              "matched": 122,
+              "recall": 0.3609467455621302
+            }
+          }
+        },
+        "fusion": {
+          "threshold": -0.4950316051471463,
+          "reachable": true,
+          "ap": 0.07913530815202287,
+          "matched_fp_min": 1196.4780464897863,
+          "minutes": 2.366111111111111,
+          "recall": 0.4752604166666667,
+          "precision": 0.08429561200923788,
+          "fp_min": 1675.7454801596618,
+          "joint_recall": 0.4066666666666667,
+          "detections": 4330,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 190,
+              "recall": 0.48717948717948717
+            },
+            "white": {
+              "total": 378,
+              "matched": 175,
+              "recall": 0.46296296296296297
+            },
+            "weak": {
+              "total": 430,
+              "matched": 222,
+              "recall": 0.5162790697674419
+            },
+            "visible": {
+              "total": 338,
+              "matched": 143,
+              "recall": 0.4230769230769231
+            }
+          }
+        },
+        "neighbor": {
+          "threshold": -0.8694602251052856,
+          "reachable": true,
+          "ap": 0.06221119492764659,
+          "matched_fp_min": 1433.998591218596,
+          "minutes": 2.366111111111111,
+          "recall": 0.4674479166666667,
+          "precision": 0.07512031805817117,
+          "fp_min": 1868.044141817328,
+          "joint_recall": 0.408,
+          "detections": 4779,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 181,
+              "recall": 0.4641025641025641
+            },
+            "white": {
+              "total": 378,
+              "matched": 178,
+              "recall": 0.4708994708994709
+            },
+            "weak": {
+              "total": 430,
+              "matched": 200,
+              "recall": 0.46511627906976744
+            },
+            "visible": {
+              "total": 338,
+              "matched": 159,
+              "recall": 0.47041420118343197
+            }
+          }
+        },
+        "lag": {
+          "threshold": -1.0848022500503292,
+          "reachable": true,
+          "ap": 0.06878028762801933,
+          "matched_fp_min": 1411.1763324724113,
+          "minutes": 2.366111111111111,
+          "recall": 0.484375,
+          "precision": 0.07193966350802553,
+          "fp_min": 2028.2225874618455,
+          "joint_recall": 0.4186666666666667,
+          "detections": 5171,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 197,
+              "recall": 0.5051282051282051
+            },
+            "white": {
+              "total": 378,
+              "matched": 175,
+              "recall": 0.46296296296296297
+            },
+            "weak": {
+              "total": 430,
+              "matched": 223,
+              "recall": 0.5186046511627908
+            },
+            "visible": {
+              "total": 338,
+              "matched": 149,
+              "recall": 0.4408284023668639
+            }
+          }
+        },
+        "visible": {
+          "threshold": -0.368771831177496,
+          "reachable": true,
+          "ap": 0.07291231904984515,
+          "matched_fp_min": 1196.4780464897863,
+          "minutes": 2.366111111111111,
+          "recall": 0.4869791666666667,
+          "precision": 0.08267020335985853,
+          "fp_min": 1753.9328480864053,
+          "joint_recall": 0.424,
+          "detections": 4524,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 189,
+              "recall": 0.4846153846153846
+            },
+            "white": {
+              "total": 378,
+              "matched": 185,
+              "recall": 0.4894179894179894
+            },
+            "weak": {
+              "total": 430,
+              "matched": 226,
+              "recall": 0.5255813953488372
+            },
+            "visible": {
+              "total": 338,
+              "matched": 148,
+              "recall": 0.4378698224852071
+            }
+          }
+        },
+        "outside_hand": {
+          "threshold": -0.18999148406865496,
+          "reachable": true,
+          "ap": 0.06761277105601982,
+          "matched_fp_min": 1459.77929091336,
+          "minutes": 2.366111111111111,
+          "recall": 0.5013020833333334,
+          "precision": 0.07028112449799197,
+          "fp_min": 2152.477107302184,
+          "joint_recall": 0.428,
+          "detections": 5478,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 210,
+              "recall": 0.5384615384615384
+            },
+            "white": {
+              "total": 378,
+              "matched": 175,
+              "recall": 0.46296296296296297
+            },
+            "weak": {
+              "total": 430,
+              "matched": 213,
+              "recall": 0.49534883720930234
+            },
+            "visible": {
+              "total": 338,
+              "matched": 172,
+              "recall": 0.5088757396449705
+            }
+          }
+        },
+        "inside_hand": {
+          "threshold": 0.13362789154052734,
+          "reachable": true,
+          "ap": 0.07138598229703683,
+          "matched_fp_min": 1166.471002582766,
+          "minutes": 2.366111111111111,
+          "recall": 0.4869791666666667,
+          "precision": 0.0825242718446602,
+          "fp_min": 1757.3139234562104,
+          "joint_recall": 0.42,
+          "detections": 4532,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 201,
+              "recall": 0.5153846153846153
+            },
+            "white": {
+              "total": 378,
+              "matched": 173,
+              "recall": 0.4576719576719577
+            },
+            "weak": {
+              "total": 430,
+              "matched": 228,
+              "recall": 0.5302325581395348
+            },
+            "visible": {
+              "total": 338,
+              "matched": 146,
+              "recall": 0.4319526627218935
+            }
+          }
+        },
+        "mask_only": {
+          "threshold": -0.16610658168792725,
+          "reachable": true,
+          "ap": 0.07718192435903543,
+          "matched_fp_min": 1169.0068091101198,
+          "minutes": 2.366111111111111,
+          "recall": 0.53515625,
+          "precision": 0.07599852071005918,
+          "fp_min": 2111.904202864522,
+          "joint_recall": 0.4666666666666667,
+          "detections": 5408,
+          "subgroups": {
+            "black": {
+              "total": 390,
+              "matched": 205,
+              "recall": 0.5256410256410257
+            },
+            "white": {
+              "total": 378,
+              "matched": 206,
+              "recall": 0.544973544973545
+            },
+            "weak": {
+              "total": 430,
+              "matched": 222,
+              "recall": 0.5162790697674419
+            },
+            "visible": {
+              "total": 338,
+              "matched": 189,
+              "recall": 0.5591715976331361
+            }
+          }
+        }
+      }
+    },
+    {
+      "held": [
+        "2024-02-22_11-58-09"
+      ],
+      "train": [
+        "2024-02-15_20-07-54",
+        "2024-02-15_21-57-38",
+        "2024-02-17_22-33-45",
+        "2024-03-11_22-23-29",
+        "2024-04-08_22-49-18",
+        "2024-09-04_19-52-57",
+        "2024-09-05_13-25-10"
+      ],
+      "methods": {
+        "landmarks": {
+          "threshold": 0.30304405093193054,
+          "reachable": true,
+          "ap": 0.1257633522568085,
+          "matched_fp_min": 962.930077691454,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5345911949685535,
+          "precision": 0.17932489451476794,
+          "fp_min": 1554.2730299667037,
+          "joint_recall": 0.29333333333333333,
+          "detections": 474,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 84,
+              "recall": 0.5316455696202531
+            },
+            "weak": {
+              "total": 119,
+              "matched": 65,
+              "recall": 0.5462184873949579
+            },
+            "visible": {
+              "total": 40,
+              "matched": 20,
+              "recall": 0.5
+            }
+          }
+        },
+        "rgb": {
+          "threshold": -0.6674706339836121,
+          "reachable": true,
+          "ap": 0.07067791237056421,
+          "matched_fp_min": 2561.154273029967,
+          "minutes": 0.25027777777777777,
+          "recall": 0.33962264150943394,
+          "precision": 0.08723747980613894,
+          "fp_min": 2257.4916759156495,
+          "joint_recall": 0.2,
+          "detections": 619,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 0,
+              "recall": 0.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 54,
+              "recall": 0.34177215189873417
+            },
+            "weak": {
+              "total": 119,
+              "matched": 38,
+              "recall": 0.31932773109243695
+            },
+            "visible": {
+              "total": 40,
+              "matched": 16,
+              "recall": 0.4
+            }
+          }
+        },
+        "fusion": {
+          "threshold": 0.016316374160028402,
+          "reachable": true,
+          "ap": 0.12000644015057195,
+          "matched_fp_min": 1110.7658157602664,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5157232704402516,
+          "precision": 0.17672413793103448,
+          "fp_min": 1526.3041065482798,
+          "joint_recall": 0.26,
+          "detections": 464,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 81,
+              "recall": 0.5126582278481012
+            },
+            "weak": {
+              "total": 119,
+              "matched": 65,
+              "recall": 0.5462184873949579
+            },
+            "visible": {
+              "total": 40,
+              "matched": 17,
+              "recall": 0.425
+            }
+          }
+        },
+        "neighbor": {
+          "threshold": -0.4610361854064694,
+          "reachable": true,
+          "ap": 0.10162148243729946,
+          "matched_fp_min": 1282.5749167591566,
+          "minutes": 0.25027777777777777,
+          "recall": 0.46540880503144655,
+          "precision": 0.15416666666666667,
+          "fp_min": 1622.1975582685905,
+          "joint_recall": 0.25333333333333335,
+          "detections": 480,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 73,
+              "recall": 0.4620253164556962
+            },
+            "weak": {
+              "total": 119,
+              "matched": 56,
+              "recall": 0.47058823529411764
+            },
+            "visible": {
+              "total": 40,
+              "matched": 18,
+              "recall": 0.45
+            }
+          }
+        },
+        "lag": {
+          "threshold": -0.6109932661056519,
+          "reachable": true,
+          "ap": 0.10135288850271378,
+          "matched_fp_min": 1194.6725860155384,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5220125786163522,
+          "precision": 0.15398886827458255,
+          "fp_min": 1821.9755826859046,
+          "joint_recall": 0.2866666666666667,
+          "detections": 539,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 82,
+              "recall": 0.5189873417721519
+            },
+            "weak": {
+              "total": 119,
+              "matched": 65,
+              "recall": 0.5462184873949579
+            },
+            "visible": {
+              "total": 40,
+              "matched": 18,
+              "recall": 0.45
+            }
+          }
+        },
+        "visible": {
+          "threshold": 0.08361703157424927,
+          "reachable": true,
+          "ap": 0.11669201114102085,
+          "matched_fp_min": 1022.8634850166483,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5220125786163522,
+          "precision": 0.1680161943319838,
+          "fp_min": 1642.175360710322,
+          "joint_recall": 0.26666666666666666,
+          "detections": 494,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 82,
+              "recall": 0.5189873417721519
+            },
+            "weak": {
+              "total": 119,
+              "matched": 67,
+              "recall": 0.5630252100840336
+            },
+            "visible": {
+              "total": 40,
+              "matched": 16,
+              "recall": 0.4
+            }
+          }
+        },
+        "outside_hand": {
+          "threshold": 0.41712236404418945,
+          "reachable": true,
+          "ap": 0.13306732020822393,
+          "matched_fp_min": 1026.8590455049946,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5220125786163522,
+          "precision": 0.17584745762711865,
+          "fp_min": 1554.2730299667037,
+          "joint_recall": 0.2733333333333333,
+          "detections": 472,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 82,
+              "recall": 0.5189873417721519
+            },
+            "weak": {
+              "total": 119,
+              "matched": 67,
+              "recall": 0.5630252100840336
+            },
+            "visible": {
+              "total": 40,
+              "matched": 16,
+              "recall": 0.4
+            }
+          }
+        },
+        "inside_hand": {
+          "threshold": 0.606514697290636,
+          "reachable": true,
+          "ap": 0.16005074254530072,
+          "matched_fp_min": 1038.8457269700334,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5534591194968553,
+          "precision": 0.20137299771167047,
+          "fp_min": 1394.4506104328525,
+          "joint_recall": 0.3466666666666667,
+          "detections": 437,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 0,
+              "recall": 0.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 88,
+              "recall": 0.5569620253164557
+            },
+            "weak": {
+              "total": 119,
+              "matched": 72,
+              "recall": 0.6050420168067226
+            },
+            "visible": {
+              "total": 40,
+              "matched": 16,
+              "recall": 0.4
+            }
+          }
+        },
+        "mask_only": {
+          "threshold": 0.33433507136223406,
+          "reachable": true,
+          "ap": 0.1160618998650691,
+          "matched_fp_min": 1038.8457269700334,
+          "minutes": 0.25027777777777777,
+          "recall": 0.5157232704402516,
+          "precision": 0.1752136752136752,
+          "fp_min": 1542.2863485016649,
+          "joint_recall": 0.28,
+          "detections": 468,
+          "subgroups": {
+            "black": {
+              "total": 1,
+              "matched": 1,
+              "recall": 1.0
+            },
+            "white": {
+              "total": 158,
+              "matched": 81,
+              "recall": 0.5126582278481012
+            },
+            "weak": {
+              "total": 119,
+              "matched": 65,
+              "recall": 0.5462184873949579
+            },
+            "visible": {
+              "total": 40,
+              "matched": 17,
+              "recall": 0.425
+            }
+          }
+        }
+      }
+    },
+    {
+      "held": [
+        "2024-09-04_19-52-57"
+      ],
+      "train": [
+        "2024-02-15_20-07-54",
+        "2024-02-15_21-57-38",
+        "2024-02-17_22-33-45",
+        "2024-02-22_11-58-09",
+        "2024-03-11_22-23-29",
+        "2024-04-08_22-49-18",
+        "2024-09-05_13-25-10"
+      ],
+      "methods": {
+        "landmarks": {
+          "threshold": 0.20150665938854218,
+          "reachable": true,
+          "ap": 0.07458827858855516,
+          "matched_fp_min": 2071.0280373831774,
+          "minutes": 0.2675,
+          "recall": 0.34210526315789475,
+          "precision": 0.10947368421052632,
+          "fp_min": 1581.3084112149531,
+          "joint_recall": 0.3333333333333333,
+          "detections": 475,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 31,
+              "recall": 0.4025974025974026
+            },
+            "white": {
+              "total": 75,
+              "matched": 21,
+              "recall": 0.28
+            },
+            "weak": {
+              "total": 89,
+              "matched": 33,
+              "recall": 0.3707865168539326
+            },
+            "visible": {
+              "total": 63,
+              "matched": 19,
+              "recall": 0.30158730158730157
+            }
+          }
+        },
+        "rgb": {
+          "threshold": -1.0893096923828125,
+          "reachable": true,
+          "ap": 0.05155284767437875,
+          "matched_fp_min": 3536.4485981308408,
+          "minutes": 0.2675,
+          "recall": 0.4605263157894737,
+          "precision": 0.062388591800356503,
+          "fp_min": 3932.7102803738317,
+          "joint_recall": 0.43333333333333335,
+          "detections": 1122,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 39,
+              "recall": 0.5064935064935064
+            },
+            "white": {
+              "total": 75,
+              "matched": 31,
+              "recall": 0.41333333333333333
+            },
+            "weak": {
+              "total": 89,
+              "matched": 47,
+              "recall": 0.5280898876404494
+            },
+            "visible": {
+              "total": 63,
+              "matched": 23,
+              "recall": 0.36507936507936506
+            }
+          }
+        },
+        "fusion": {
+          "threshold": -0.41130546727063566,
+          "reachable": true,
+          "ap": 0.12054243048445747,
+          "matched_fp_min": 1166.3551401869158,
+          "minutes": 0.2675,
+          "recall": 0.4605263157894737,
+          "precision": 0.13133208255159476,
+          "fp_min": 1730.8411214953271,
+          "joint_recall": 0.4533333333333333,
+          "detections": 533,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 37,
+              "recall": 0.4805194805194805
+            },
+            "white": {
+              "total": 75,
+              "matched": 33,
+              "recall": 0.44
+            },
+            "weak": {
+              "total": 89,
+              "matched": 44,
+              "recall": 0.4943820224719101
+            },
+            "visible": {
+              "total": 63,
+              "matched": 26,
+              "recall": 0.4126984126984127
+            }
+          }
+        },
+        "neighbor": {
+          "threshold": -0.7850174406993619,
+          "reachable": true,
+          "ap": 0.08104246443787361,
+          "matched_fp_min": 1734.5794392523364,
+          "minutes": 0.2675,
+          "recall": 0.3881578947368421,
+          "precision": 0.1138996138996139,
+          "fp_min": 1715.8878504672896,
+          "joint_recall": 0.38,
+          "detections": 518,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 32,
+              "recall": 0.4155844155844156
+            },
+            "white": {
+              "total": 75,
+              "matched": 27,
+              "recall": 0.36
+            },
+            "weak": {
+              "total": 89,
+              "matched": 36,
+              "recall": 0.4044943820224719
+            },
+            "visible": {
+              "total": 63,
+              "matched": 23,
+              "recall": 0.36507936507936506
+            }
+          }
+        },
+        "lag": {
+          "threshold": -0.9073461294174194,
+          "reachable": true,
+          "ap": 0.08532068846138458,
+          "matched_fp_min": 1510.2803738317757,
+          "minutes": 0.2675,
+          "recall": 0.40789473684210525,
+          "precision": 0.11588785046728972,
+          "fp_min": 1768.2242990654204,
+          "joint_recall": 0.4,
+          "detections": 535,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 37,
+              "recall": 0.4805194805194805
+            },
+            "white": {
+              "total": 75,
+              "matched": 25,
+              "recall": 0.3333333333333333
+            },
+            "weak": {
+              "total": 89,
+              "matched": 33,
+              "recall": 0.3707865168539326
+            },
+            "visible": {
+              "total": 63,
+              "matched": 29,
+              "recall": 0.4603174603174603
+            }
+          }
+        },
+        "visible": {
+          "threshold": -0.15197814502599138,
+          "reachable": true,
+          "ap": 0.09676687844378548,
+          "matched_fp_min": 1461.6822429906542,
+          "minutes": 0.2675,
+          "recall": 0.40131578947368424,
+          "precision": 0.13034188034188035,
+          "fp_min": 1521.4953271028037,
+          "joint_recall": 0.4,
+          "detections": 468,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 34,
+              "recall": 0.44155844155844154
+            },
+            "white": {
+              "total": 75,
+              "matched": 27,
+              "recall": 0.36
+            },
+            "weak": {
+              "total": 89,
+              "matched": 37,
+              "recall": 0.4157303370786517
+            },
+            "visible": {
+              "total": 63,
+              "matched": 24,
+              "recall": 0.38095238095238093
+            }
+          }
+        },
+        "outside_hand": {
+          "threshold": 0.17488731942293734,
+          "reachable": true,
+          "ap": 0.1124732316261468,
+          "matched_fp_min": 1502.8037383177568,
+          "minutes": 0.2675,
+          "recall": 0.4276315789473684,
+          "precision": 0.13157894736842105,
+          "fp_min": 1603.7383177570093,
+          "joint_recall": 0.42,
+          "detections": 494,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 37,
+              "recall": 0.4805194805194805
+            },
+            "white": {
+              "total": 75,
+              "matched": 28,
+              "recall": 0.37333333333333335
+            },
+            "weak": {
+              "total": 89,
+              "matched": 41,
+              "recall": 0.4606741573033708
+            },
+            "visible": {
+              "total": 63,
+              "matched": 24,
+              "recall": 0.38095238095238093
+            }
+          }
+        },
+        "inside_hand": {
+          "threshold": 0.05664085350153547,
+          "reachable": true,
+          "ap": 0.09751750662846992,
+          "matched_fp_min": 1775.700934579439,
+          "minutes": 0.2675,
+          "recall": 0.3881578947368421,
+          "precision": 0.11216730038022814,
+          "fp_min": 1745.7943925233644,
+          "joint_recall": 0.38,
+          "detections": 526,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 33,
+              "recall": 0.42857142857142855
+            },
+            "white": {
+              "total": 75,
+              "matched": 26,
+              "recall": 0.3466666666666667
+            },
+            "weak": {
+              "total": 89,
+              "matched": 38,
+              "recall": 0.42696629213483145
+            },
+            "visible": {
+              "total": 63,
+              "matched": 21,
+              "recall": 0.3333333333333333
+            }
+          }
+        },
+        "mask_only": {
+          "threshold": 0.29333016774771303,
+          "reachable": true,
+          "ap": 0.07863158666516624,
+          "matched_fp_min": 1783.177570093458,
+          "minutes": 0.2675,
+          "recall": 0.375,
+          "precision": 0.11608961303462322,
+          "fp_min": 1622.429906542056,
+          "joint_recall": 0.38,
+          "detections": 491,
+          "subgroups": {
+            "black": {
+              "total": 77,
+              "matched": 33,
+              "recall": 0.42857142857142855
+            },
+            "white": {
+              "total": 75,
+              "matched": 24,
+              "recall": 0.32
+            },
+            "weak": {
+              "total": 89,
+              "matched": 32,
+              "recall": 0.3595505617977528
+            },
+            "visible": {
+              "total": 63,
+              "matched": 25,
+              "recall": 0.3968253968253968
+            }
+          }
+        }
+      }
+    },
+    {
+      "held": [
+        "2024-09-05_13-25-10"
+      ],
+      "train": [
+        "2024-02-15_20-07-54",
+        "2024-02-15_21-57-38",
+        "2024-02-17_22-33-45",
+        "2024-02-22_11-58-09",
+        "2024-03-11_22-23-29",
+        "2024-04-08_22-49-18",
+        "2024-09-04_19-52-57"
+      ],
+      "methods": {
+        "landmarks": {
+          "threshold": 0.8546180725097656,
+          "reachable": true,
+          "ap": 0.027350834386447136,
+          "matched_fp_min": 1545.6238361266294,
+          "minutes": 1.3425,
+          "recall": 0.2052980132450331,
+          "precision": 0.05281090289608177,
+          "fp_min": 414.1527001862197,
+          "joint_recall": 0.2,
+          "detections": 587,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 4,
+              "recall": 0.06666666666666667
+            },
+            "white": {
+              "total": 91,
+              "matched": 27,
+              "recall": 0.2967032967032967
+            },
+            "weak": {
+              "total": 110,
+              "matched": 20,
+              "recall": 0.18181818181818182
+            },
+            "visible": {
+              "total": 41,
+              "matched": 11,
+              "recall": 0.2682926829268293
+            }
+          }
+        },
+        "rgb": {
+          "threshold": -0.9026746153831482,
+          "reachable": true,
+          "ap": 0.015641561416688696,
+          "matched_fp_min": 2173.5567970204843,
+          "minutes": 1.3425,
+          "recall": 0.32450331125827814,
+          "precision": 0.019261006289308175,
+          "fp_min": 1858.4729981378025,
+          "joint_recall": 0.26666666666666666,
+          "detections": 2544,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 23,
+              "recall": 0.38333333333333336
+            },
+            "white": {
+              "total": 91,
+              "matched": 26,
+              "recall": 0.2857142857142857
+            },
+            "weak": {
+              "total": 110,
+              "matched": 47,
+              "recall": 0.42727272727272725
+            },
+            "visible": {
+              "total": 41,
+              "matched": 2,
+              "recall": 0.04878048780487805
+            }
+          }
+        },
+        "fusion": {
+          "threshold": 0.5861372848522435,
+          "reachable": true,
+          "ap": 0.019540469888551994,
+          "matched_fp_min": 1851.024208566108,
+          "minutes": 1.3425,
+          "recall": 0.12582781456953643,
+          "precision": 0.03682170542635659,
+          "fp_min": 370.2048417132216,
+          "joint_recall": 0.12,
+          "detections": 516,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 6,
+              "recall": 0.1
+            },
+            "white": {
+              "total": 91,
+              "matched": 13,
+              "recall": 0.14285714285714285
+            },
+            "weak": {
+              "total": 110,
+              "matched": 16,
+              "recall": 0.14545454545454545
+            },
+            "visible": {
+              "total": 41,
+              "matched": 3,
+              "recall": 0.07317073170731707
+            }
+          }
+        },
+        "neighbor": {
+          "threshold": -0.16930649676206022,
+          "reachable": true,
+          "ap": 0.029300937376320557,
+          "matched_fp_min": 1513.5940409683426,
+          "minutes": 1.3425,
+          "recall": 0.26490066225165565,
+          "precision": 0.05856515373352855,
+          "fp_min": 478.95716945996276,
+          "joint_recall": 0.26,
+          "detections": 683,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 6,
+              "recall": 0.1
+            },
+            "white": {
+              "total": 91,
+              "matched": 34,
+              "recall": 0.37362637362637363
+            },
+            "weak": {
+              "total": 110,
+              "matched": 26,
+              "recall": 0.23636363636363636
+            },
+            "visible": {
+              "total": 41,
+              "matched": 14,
+              "recall": 0.34146341463414637
+            }
+          }
+        },
+        "lag": {
+          "threshold": -0.16286579766156584,
+          "reachable": true,
+          "ap": 0.02655599124989429,
+          "matched_fp_min": 1462.1973929236499,
+          "minutes": 1.3425,
+          "recall": 0.19205298013245034,
+          "precision": 0.04073033707865169,
+          "fp_min": 508.7523277467411,
+          "joint_recall": 0.18666666666666668,
+          "detections": 712,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 4,
+              "recall": 0.06666666666666667
+            },
+            "white": {
+              "total": 91,
+              "matched": 25,
+              "recall": 0.27472527472527475
+            },
+            "weak": {
+              "total": 110,
+              "matched": 19,
+              "recall": 0.17272727272727273
+            },
+            "visible": {
+              "total": 41,
+              "matched": 10,
+              "recall": 0.24390243902439024
+            }
+          }
+        },
+        "visible": {
+          "threshold": 0.7730340858471164,
+          "reachable": true,
+          "ap": 0.020698710338565574,
+          "matched_fp_min": 1724.3947858472998,
+          "minutes": 1.3425,
+          "recall": 0.152317880794702,
+          "precision": 0.04665314401622718,
+          "fp_min": 350.0931098696462,
+          "joint_recall": 0.14666666666666667,
+          "detections": 493,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 4,
+              "recall": 0.06666666666666667
+            },
+            "white": {
+              "total": 91,
+              "matched": 19,
+              "recall": 0.2087912087912088
+            },
+            "weak": {
+              "total": 110,
+              "matched": 20,
+              "recall": 0.18181818181818182
+            },
+            "visible": {
+              "total": 41,
+              "matched": 3,
+              "recall": 0.07317073170731707
+            }
+          }
+        },
+        "outside_hand": {
+          "threshold": 0.5793147583973179,
+          "reachable": true,
+          "ap": 0.03284208838647365,
+          "matched_fp_min": 1454.0037243947859,
+          "minutes": 1.3425,
+          "recall": 0.2119205298013245,
+          "precision": 0.04377564979480164,
+          "fp_min": 520.6703910614525,
+          "joint_recall": 0.20666666666666667,
+          "detections": 731,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 8,
+              "recall": 0.13333333333333333
+            },
+            "white": {
+              "total": 91,
+              "matched": 24,
+              "recall": 0.26373626373626374
+            },
+            "weak": {
+              "total": 110,
+              "matched": 26,
+              "recall": 0.23636363636363636
+            },
+            "visible": {
+              "total": 41,
+              "matched": 6,
+              "recall": 0.14634146341463414
+            }
+          }
+        },
+        "inside_hand": {
+          "threshold": 0.7440505524647006,
+          "reachable": true,
+          "ap": 0.029665840488382826,
+          "matched_fp_min": 1328.1191806331472,
+          "minutes": 1.3425,
+          "recall": 0.23178807947019867,
+          "precision": 0.042735042735042736,
+          "fp_min": 583.9851024208566,
+          "joint_recall": 0.22666666666666666,
+          "detections": 819,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 7,
+              "recall": 0.11666666666666667
+            },
+            "white": {
+              "total": 91,
+              "matched": 28,
+              "recall": 0.3076923076923077
+            },
+            "weak": {
+              "total": 110,
+              "matched": 27,
+              "recall": 0.24545454545454545
+            },
+            "visible": {
+              "total": 41,
+              "matched": 8,
+              "recall": 0.1951219512195122
+            }
+          }
+        },
+        "mask_only": {
+          "threshold": 0.8856016298305759,
+          "reachable": true,
+          "ap": 0.045088057629656376,
+          "matched_fp_min": 1453.2588454376164,
+          "minutes": 1.3425,
+          "recall": 0.1986754966887417,
+          "precision": 0.045941807044410414,
+          "fp_min": 464.0595903165735,
+          "joint_recall": 0.19333333333333333,
+          "detections": 653,
+          "subgroups": {
+            "black": {
+              "total": 60,
+              "matched": 6,
+              "recall": 0.1
+            },
+            "white": {
+              "total": 91,
+              "matched": 24,
+              "recall": 0.26373626373626374
+            },
+            "weak": {
+              "total": 110,
+              "matched": 24,
+              "recall": 0.21818181818181817
+            },
+            "visible": {
+              "total": 41,
+              "matched": 6,
+              "recall": 0.14634146341463414
+            }
+          }
+        }
+      }
+    }
+  ],
+  "summary": {
+    "macro": {
+      "landmarks": {
+        "ap": 0.07911491616584622,
+        "matched_fp_min": 1555.7619849948194,
+        "fp_min": 1821.2396480441753,
+        "recall": 0.43895893939106906,
+        "precision": 0.10591926813217334,
+        "joint_recall": 0.3506666666666667
+      },
+      "rgb": {
+        "ap": 0.04907243554773209,
+        "matched_fp_min": 2878.349219944796,
+        "fp_min": 3444.8649527221996,
+        "recall": 0.4298252918218405,
+        "precision": 0.05572744711667769,
+        "joint_recall": 0.3368
+      },
+      "fusion": {
+        "ap": 0.09804721136677524,
+        "matched_fp_min": 1311.1932989170332,
+        "fp_min": 1755.544483117626,
+        "recall": 0.44922552527662507,
+        "precision": 0.10967125695935416,
+        "joint_recall": 0.35333333333333333
+      },
+      "neighbor": {
+        "ap": 0.07463858219961714,
+        "matched_fp_min": 1588.7702931620745,
+        "fp_min": 1985.9725678832315,
+        "recall": 0.4496671321704432,
+        "precision": 0.10012221358946678,
+        "joint_recall": 0.3709333333333334
+      },
+      "lag": {
+        "ap": 0.07673932317556802,
+        "matched_fp_min": 1469.3966803322571,
+        "fp_min": 1986.6289892427285,
+        "recall": 0.45502502090162106,
+        "precision": 0.09849887266152142,
+        "joint_recall": 0.36773333333333336
+      },
+      "visible": {
+        "ap": 0.0889013803551665,
+        "matched_fp_min": 1365.8598314718627,
+        "fp_min": 1774.4348515418951,
+        "recall": 0.44883081559435745,
+        "precision": 0.10900119669069172,
+        "joint_recall": 0.3568
+      },
+      "outside_hand": {
+        "ap": 0.09842310410852265,
+        "matched_fp_min": 1336.7488613187168,
+        "fp_min": 1825.3362468294101,
+        "recall": 0.4637835452224783,
+        "precision": 0.10884967519020539,
+        "joint_recall": 0.3709333333333332
+      },
+      "inside_hand": {
+        "ap": 0.09734715902529227,
+        "matched_fp_min": 1384.2154286545697,
+        "fp_min": 1645.264029647254,
+        "recall": 0.4492743043034119,
+        "precision": 0.11385921331446214,
+        "joint_recall": 0.368
+      },
+      "mask_only": {
+        "ap": 0.09176460429136887,
+        "matched_fp_min": 1342.290626143141,
+        "fp_min": 1773.2106365106351,
+        "recall": 0.4484778824066904,
+        "precision": 0.10705123892382404,
+        "joint_recall": 0.364
+      }
+    },
+    "fusion_minus_landmarks": {
+      "ap": {
+        "delta": 0.018932295200929032,
+        "interval": [
+          -0.002840361326476534,
+          0.040704951728334604
+        ],
+        "by_performer": [
+          0.049341854136993823,
+          0.01293274657588074,
+          -0.005756912106236564,
+          0.04595415189590231,
+          -0.007810364497895142
+        ]
+      },
+      "matched_fp_min": {
+        "delta": -244.56868607778614,
+        "interval": [
+          -641.5236219470548,
+          152.38624979148258
+        ],
+        "by_performer": [
+          -626.8656716417911,
+          -144.540972059169,
+          147.83573806881236,
+          -904.6728971962616,
+          305.4003724394786
+        ]
+      },
+      "fp_min": {
+        "delta": -65.69516492654878,
+        "interval": [
+          -267.32135513475964,
+          78.53205680085485
+        ],
+        "by_performer": [
+          -443.28358208955206,
+          37.19182906785613,
+          -27.968923418423856,
+          149.53271028037398,
+          -43.94785847299812
+        ]
+      },
+      "recall": {
+        "delta": 0.010266585885556073,
+        "interval": [
+          -0.0431088341871798,
+          0.07105263157894735
+        ],
+        "by_performer": [
+          0.0,
+          0.03125,
+          -0.018867924528301883,
+          0.11842105263157893,
+          -0.07947019867549668
+        ]
+      },
+      "precision": {
+        "delta": 0.003751988827180834,
+        "interval": [
+          -0.007705691851443807,
+          0.014495683049682826
+        ],
+        "by_performer": [
+          0.012039889735689965,
+          0.0034516101126044058,
+          -0.00260075658373346,
+          0.02185839834106844,
+          -0.01598919746972518
+        ]
+      },
+      "joint_recall": {
+        "delta": 0.0026666666666666505,
+        "interval": [
+          -0.05066666666666667,
+          0.06666666666666662
+        ],
+        "by_performer": [
+          -0.01333333333333342,
+          0.020000000000000018,
+          -0.033333333333333326,
+          0.12,
+          -0.08000000000000002
+        ]
+      }
+    }
+  }
+}

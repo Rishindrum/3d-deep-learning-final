@@ -95,7 +95,48 @@ python scripts/refine_contact.py refine outputs/hamer/02_C1 --contact index 2 1 
 
 The Python entry point is `refine(hand, board, camera, image, contacts=contacts)`, where `contacts` is a list of objects with `finger`, `string`, and `fret`. Each non-thumb finger can appear once. The fit runs on a single mesh with one objective, including each target, each fingertip's reprojection and pad bound, and shared mesh penalties. It exports `selected_contacts`, `contact_source`, per-finger `contact_diagnostics`, and `mesh_diagnostics.fingers`. The viewer's finger selector shows diagnostics for each contact on the same fitted hand. The single-note command and legacy singular fields remain available for single-contact results.
 
-This API fits a supplied hypothesis. Press confidence, deciding which contacts to enforce, and fitting the free-motion hypothesis are separate work. Barre chords would need more than one contact location on a finger. Real-frame pad bounds still use the estimated string plane without a physical collision surface.
+### Infer chord contacts
+
+```sh
+python scripts/refine_contact.py refine outputs/hamer/02_C1 --auto-chord --output-root runs/automatic-chords
+```
+
+The automatic mode receives the source image, registered HaMeR hand, camera, and fretboard grid. It reuses the single-note fingertip solver to evaluate candidate contacts. It ranks each candidate by distance from the HaMeR fingertip pixel to the projected segment, normalized by local projected string spacing, plus a smaller penalty for costly 3D fits. It keeps the best fret on each string for each finger and minimizes the total cost across fingers. Each finger has a free option and each string can be selected once. The winning contacts go into one mesh solve. When every finger is free, the exported mesh is the starting HaMeR mesh.
+
+Use `--contact-count 3` with `--auto-chord` to supply only the count. The selector still infers the fingers, strings, and frets. The optional `--output-root` writes `refined_hand.json` and `comparison.html` under a separate folder for each frame. Without it, the usual per-frame files are written beside the hand baseline. The JSON's `contact_selection` records the free fingers, candidate costs, and whether the count was supplied. The selector reads neither reference labels nor chord names. Its geometry scores are heuristics for ordinary chords with separate fretting fingers and strings. Confirming presses, including lightly touching or muted strings, needs additional evidence. Barre chords require a different contact representation.
+
+### Guess a chord shape
+
+```sh
+python scripts/refine_contact.py refine outputs/hamer/07_A1 outputs/hamer/09_G1 --guess-chord --output-root runs/chord-shapes-extended
+```
+
+The mode compares 52 fingerings across 47 chord forms, with two to four fretting fingers. It includes major and minor sevenths, sixths, ninths, diminished shapes and alternate fingerings of A major, Cadd9, E minor, F major and G major. It translates each fingering by every nonnegative fret offset that keeps all its contacts on the registered grid. For example, an E minor shape uses fret 2 at the nut and absolute fret 5 if it starts three frets up. The output implies G minor under the corresponding capo tuning and voicing. A physical capo and which strings actually sound require separate evidence.
+
+The ranking uses the projected fingertip locations and fit costs for the complete set of contacts. Two- and three-finger shapes need two contacts that beat their free costs. Four-finger shapes need three. The score includes the cost of leaving a finger free, which increases when that finger is near a possible contact. A logarithm reduces the influence of a poorly localized fingertip. The best supported shape supplies targets to the same mesh fitter. With no supported shape the solver falls back to the free assignment and records an empty chord guess. The export includes the full ranking, shape and offset, number of supporting fingers, and absolute string/fret targets.
+
+Filenames, supplied targets and evaluation labels never enter the guess. The viewer also lists chord names that yield the exact same finger, string and fret assignment as the chosen shape. In one F major voicing, playing the open high E makes Fmaj7 and leaves all three fretted contacts identical. Barre chords and multiple simultaneous contacts from one finger need a different contact representation.
+
+### Presentation comparisons
+
+Package the four saved methods from the repository root. Pass the folder containing the original single-note and supplied-target runs. This example uses the path from the separate refinement checkout.
+
+```sh
+python scripts/refine_contact.py refine outputs/hamer/0[2345789]_* outputs/hamer/10_G2 --guess-chord --output-root runs/chord-shapes-extended
+python scripts/build_chord_presentation.py --original-root ../../runs/before-after
+```
+
+The gallery defaults to `runs/chord-presentation-extended/index.html` and includes the single-note examples and all four methods on both takes of A, C, D, and G. It also exports three 1920 x 1080 PNGs for slides, including a controlled example with synthetic projected fingertips for shifted E minor and B diminished shapes. The one-finger chord fits live in `runs/chord-one-contact`. The four- and 20-shape runs are available in `runs/chord-shapes` and `runs/chord-shapes-expanded`, respectively, with galleries in `runs/chord-presentation` and `runs/chord-presentation-expanded`.
+
+| Chord | Closest string or free | Guessed shape |
+| --- | --- | --- |
+| A | Both takes put the ring finger on string 1, fret 2 | Both move the ring finger to string 2, fret 2 |
+| C and D | Both takes of each match the supplied sets | Same sets and fits |
+| G | Both takes leave the ring finger free. Take 2 also puts the index finger on string 4, fret 2. | Both pick G6 and leave the ring finger free. Both put the index finger on string 5, fret 2. |
+
+The closest-string/free mode matched 4 of 8 supplied contact sets. The 20-shape search matched 8 of 8 among 209 hypotheses per photo. The 52-fingering search matched 6 of 8 among 531 hypotheses per photo. Both G takes favored G6 because its two strong contacts explain the pose at lower cost than forcing the weak ring-finger contact. The current photos test unshifted chords. Higher-fret recovery was checked with synthetic fingertip positions.
+
+For the demo, show A as a successful joint inference and G as a failure from adding a plausible alternative. For evaluation, freeze the catalogue and fit settings, collect independent contact references on new chords, capo positions, and hovers, then compare the contact sets and photo alignment across methods. Video or audio evidence could distinguish shapes that a still frame scores similarly. Independent 3D hand positions are needed to quantify metric pose improvement.
 
 ## Teammate 3 · Evaluation
 
@@ -115,4 +156,4 @@ The evaluator writes paired overlays and [per-frame metrics](../outputs/evaluati
 
 Save `outputs/evaluation/<frame-stem>/reference.json` with the original PNG's `sample_id`, `pixel_coordinates` set to `original_distorted`, and a `contacts` list. Each entry uses the single-note fields `finger`, `string`, `fret`, `contact_status`, `pixel_status`, and optional `fingertip_pixel`. Set `contacts_complete` to true only when all fretting fingers in the photo are accounted for. Keep these labels out of optimizer inputs, including the CLI contact arguments when measuring accuracy.
 
-Run `python scripts/evaluate_contact.py` after saving the paired meshes. It reports each labeled finger's nearest string and fret by the same rule on both meshes and writes one paired overlay per labeled finger. The chord summary includes per-contact agreement, verified pixel error, and exact agreement on all labeled fingers when the chord label is complete and all contacts are scorable. These metrics are conditional on the reference fingers. Diagnosing extra or missing presses requires evaluating the predicted contact set separately once it is available. Supplied-target runs demonstrate mesh fitting and cannot establish automatic chord recovery.
+Run `python scripts/evaluate_contact.py` after saving the paired meshes beside the baseline files. It reports each labeled finger's nearest string and fret by the same rule on both meshes and writes one paired overlay per labeled finger. The chord summary includes per-contact agreement, verified pixel error, and exact agreement on all labeled fingers when the chord label is complete and all contacts are scorable. These metrics are conditional on the reference fingers. For automatic predictions with complete scorable labels, the evaluator separately counts correct, extra, and missed finger/string/fret choices and whole-set matches. It reports closest-string/free selection, supplied-count selection, and shape-guided selection separately. Supplied-target runs measure how well the fit followed the supplied contacts.

@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from contact_geometry import HAMER, check_frame, plane, read_contact, read_json, segments
+from chord_selection import OPEN_CHORD_SHAPES, choose_contacts, guess_chord, position_scores, ranked_strings
 from evaluate_contact import compare, compare_chord, pixels, summarize, summarize_chords
 from refine_contact import controlled, project, refine, solve, tensor, write_comparison
 
@@ -204,6 +205,115 @@ class ContactTest(unittest.TestCase):
         self.assertEqual(row["exact_match"], dict(baseline=True, refined=False))
         ref["contacts_complete"] = False
         self.assertIsNone(compare_chord(ref, baseline, refined, self.board, self.camera)["exact_match"]["refined"])
+
+    def test_automatic_assignment_infers_strings_frets_and_free_fingers(self):
+        keys = [(s, f) for s in (1, 2, 3) for f in (1, 2)]
+        projected = np.array([[[20*(f-1), 10*s], [20*f, 10*s]] for s, f in keys])
+        fingers = ("index", "little", "middle", "ring")
+        points = np.array([[9, 14], [9, 60], [9, 10], [31, 30]])
+        energy = np.zeros((4, 6))
+        scores, gaps = position_scores(points, keys, projected, energy)
+        options = ranked_strings(keys, scores, gaps, energy)
+        _, choices = choose_contacts(fingers, options)
+        self.assertEqual([(r["finger"], r["string"], r["fret"]) for r in choices],
+                         [("index", 2, 1), ("middle", 1, 1), ("ring", 3, 2)])
+        self.assertEqual(len(choose_contacts(fingers, options, 2)[1]), 2)
+        self.assertEqual(choose_contacts(fingers, options, 0)[1], [])
+        with self.assertRaisesRegex(ValueError, "distinct strings"):
+            choose_contacts(fingers, options, 4)
+
+    def test_shape_can_recover_a_supported_chords_uncertain_third_contact(self):
+        fingers = ("index", "little", "middle", "ring")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 4)]
+        scores = np.full((len(fingers), len(keys)), 4.)
+        for finger, string, fret in OPEN_CHORD_SHAPES["A major"][:2]:
+            scores[fingers.index(finger), keys.index((string, fret))] = .2
+        score_r, pos = fingers.index("ring"), keys.index((1, 2))
+        scores[score_r, pos] = .5
+        scores[score_r, keys.index((2, 2))] = .72
+        energy = np.zeros_like(scores)
+        winner, ranked = guess_chord(fingers, keys, scores, scores, energy)
+        self.assertEqual(winner["chord"], "A major")
+        self.assertEqual(winner["anchors"], 2)
+        self.assertEqual((winner["contacts"][-1]["string"], winner["contacts"][-1]["fret"]), (2, 2))
+        self.assertEqual({result["shape"] for result in ranked},
+                         {name for name, contacts in OPEN_CHORD_SHAPES.items()
+                          if all(fret <= 3 for _, _, fret in contacts)})
+        self.assertTrue(any(result["fret_offset"] > 0 for result in ranked))
+        scores[fingers.index("middle")] = 4.
+        scores[score_r, pos] = 4.
+        self.assertIsNone(guess_chord(fingers, keys, scores, scores, energy)[0])
+
+    def test_shape_search_transposes_two_and_four_finger_chords(self):
+        fingers = ("index", "little", "middle", "ring")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 13)]
+        projected = np.array([[[30*(f-1), 16*s], [30*f, 16*s]] for s, f in keys])
+        for shape, offset, chord in (("E minor", 0, "E minor"), ("E minor", 3, "G minor"),
+                                     ("B 7", 4, "Eb 7")):
+            with self.subTest(shape=shape, offset=offset):
+                expected = [(finger, string, fret + offset) for finger, string, fret in OPEN_CHORD_SHAPES[shape]]
+                targets = np.full((len(fingers), 2), -100.)
+                for finger, string, fret in expected:
+                    targets[fingers.index(finger)] = projected[keys.index((string, fret))].mean(axis=0)
+                energy = np.zeros((len(fingers), len(keys)))
+                scores, gaps = position_scores(targets, keys, projected, energy)
+                winner, ranked = guess_chord(fingers, keys, scores, gaps, energy)
+                self.assertEqual((winner["shape"], winner["fret_offset"], winner["chord"]), (shape, offset, chord))
+                self.assertEqual([(c["finger"], c["string"], c["fret"]) for c in winner["contacts"]], expected)
+                self.assertTrue(all(c["fret"] <= 12 for row in ranked for c in row["contacts"]))
+                keep = (1, 12)
+                subset = [j for j, key in enumerate(keys) if key != keep]
+                _, sparse = guess_chord(fingers, [keys[j] for j in subset], scores[:, subset],
+                                        gaps[:, subset], energy[:, subset])
+                self.assertTrue(all((c["string"], c["fret"]) != keep for row in sparse for c in row["contacts"]))
+
+    def test_extended_vocabulary_recovers_distinct_and_ambiguous_fingerings(self):
+        fingers = ("index", "middle", "ring", "little")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 13)]
+        cases = (
+            ("B diminished", 3, {"D diminished"},
+             (("index", 5, 5), ("middle", 4, 6), ("ring", 2, 6), ("little", 3, 7))),
+            ("E minor", 2, {"F# minor"}, (("index", 5, 4), ("middle", 4, 4))),
+            ("F major", 0, {"F major", "F maj7"}, (("index", 2, 1), ("middle", 3, 2), ("ring", 4, 3))),
+        )
+        for shape, offset, chords, contacts in cases:
+            with self.subTest(shape=shape, offset=offset):
+                scores = np.full((len(fingers), len(keys)), 8.)
+                for finger, string, fret in contacts:
+                    scores[fingers.index(finger), keys.index((string, fret))] = 0.
+                winner, _ = guess_chord(fingers, keys, scores, scores, np.zeros_like(scores))
+                self.assertEqual(winner["fret_offset"], offset)
+                self.assertEqual({winner["chord"], *winner["equivalent_chords"]}, chords)
+                self.assertEqual({(c["finger"], c["string"], c["fret"]) for c in winner["contacts"]}, set(contacts))
+
+    def test_no_contact_preserves_mesh_and_exports_comparison(self):
+        hand = deepcopy(self.hand)
+        for tip in hand["fingertips"].values():
+            tip["hamer_target_pixel"] = [0, 0]
+        result = refine(hand, self.board, self.camera, automatic_chord=True)
+        self.assertEqual(result["selected_contacts"], [])
+        self.assertEqual(result["vertices_mm"], hand["vertices_mm"])
+        self.assertEqual(result["fingertips"], hand["fingertips"])
+        self.assertEqual(result["contact_source"], "automatic_chord")
+        with TemporaryDirectory() as tmp:
+            write_comparison(Path(tmp), hand, result, self.board, self.camera)
+            self.assertIn('"contact_count":0', (Path(tmp)/"comparison.html").read_text(encoding="utf-8"))
+
+    def test_complete_chord_labels_count_extra_and_missed_automatic_contacts(self):
+        reference = dict(sample_id=self.hand["sample_id"], contacts_complete=True, contacts=[
+            dict(finger="index", string=2, fret=1, contact_status="verified", pixel_status="unavailable"),
+            dict(finger="middle", string=4, fret=2, contact_status="verified", pixel_status="unavailable"),
+        ])
+        refined = dict(self.hand, contact_source="automatic_chord",
+                       contact_selection=dict(requested_count=None),
+                       selected_contacts=[dict(finger="index", string=2, fret=1),
+                                          dict(finger="ring", string=5, fret=3)])
+        row = compare_chord(reference, self.hand, refined, self.board, self.camera)
+        self.assertEqual(row["selection"], dict(correct=1, extra=1, missed=1,
+                                                exact_match=False, count_supplied=False))
+        self.assertEqual(summarize_chords([row])["automatic_selection"]["inferred_count"]["missed"], 1)
+        reference["contacts_complete"] = False
+        self.assertNotIn("selection", compare_chord(reference, self.hand, refined, self.board, self.camera))
 
 
 if __name__ == "__main__":

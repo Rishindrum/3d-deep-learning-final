@@ -2,7 +2,21 @@
 
 The demo should show how contact-aware refinement changes the HaMeR reconstruction on a guitar fretboard. Use one single-note pilot to integrate the pipeline, then evaluate the remaining usable frames.
 
-## Presentation story
+## Research presentation
+
+**Can a hand look right in the image and still play the wrong note?** Start with the guitar viewer and rotate it to show how two fingertip depths share an image location. Use the [held-out results and figure](docs/heldout_and_sensor_evidence.md) for the quantitative part of the talk.
+
+1. **Show the ambiguity.** Use a single-note photo. Show the same fingertip projection from the camera and the side. Explain how a small error can change the selected finger or target.
+2. **Show the correction.** A predicted press supplies an estimated key and finger. Intersect the viewing ray with the expected contact height. Nearby presses vote on depth. Separate votes by hand and downweight weaker detections.
+3. **Show the measured result.** On six held-out typists with independent simulated hand drift at 6 mm, active marker error fell from 3.81 to 3.14 mm and finger-plus-key agreement at logged times rose from 56.5% to 57.9%. Show the near-clean cost and the 3.29% of 6 mm onsets worsened by over 2 mm.
+4. **Explain what transfers.** The same ray geometry works for strings. Multiple positions can sound the same note. Pair microphone-derived pitch estimates with separately simulated guitar poses at the same reference pitch. Geometry and soft pitch evidence selected the right finger, string and fret in 79.9% of these paired cases, compared with 38.4% for geometry alone. The fixed geometry rule skipped all four real photos.
+5. **Close with the evidence needed next.** Measure actual estimator errors using video and independent 3D positions. The held-out typing result uses measured motion with simulated input errors. Show the single-recording video pilot. Keyboard-projected event features raised matched video onsets from 2 to 16 of 56 and reduced median fingertip error from 53.33 to 42.99 mm. The remaining error and the alignment outliers set the scope of that result.
+
+## Three-note guitar demo
+
+Use the [rendered comparison and scoring notes](docs/guitar_demo.md) just before the typing results. On three frames from the team's original recording, the side view shows exactly where the source-aligned fingertip moves relative to the string. HaMeR's nearest-3D readout calls all three contacts with the thumb. Both guitar refinements recover the index finger, string and fret. The uniform-scale version keeps the photo projection fixed. Play the three-note render as an extracted-frame demo with synthesized notes.
+
+## Original guitar demo
 
 Ask whether the guitar's string and fret layout helps recover which contact was played from one photo. Credit HaMeR as the baseline. The project contribution is registering the guitar, building a contact-aware refinement, and testing it against independently labeled frames.
 

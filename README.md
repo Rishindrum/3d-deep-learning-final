@@ -9,6 +9,30 @@ We test the refinement in two ways:
 
 The string is the contact target. The surface below it is the collision boundary. Distances to the current estimated string plane describe the model's geometry. A physical depth claim would require an independently validated hand position and board surface. See [the team handoff](TEAM_HANDOFF.md) for the shared experiment and each person's role.
 
+## Generalization benchmark
+
+The [held-out typing and sensor experiments](docs/heldout_and_sensor_evidence.md) report the frozen six-person evaluation, the real typing video pilot, microphone-derived guitar pitch cues and piano timing robustness.
+
+The [latest ablations and presentation figure](docs/depth_ablation.md) compare pooling presses across both hands with estimating one depth correction per hand. They also test when better synthetic guitar pose estimates yield the right finger, string and fret.
+
+The [typing pose pilot](docs/typing_pose.md) measures real motion-capture fingertip recovery under controlled depth errors and checks how often a correction causes harm. It builds on the [team's typing motion benchmark](docs/typing_motion.md).
+
+The [guitar transfer experiment](docs/guitar_transfer.md) tests how a depth correction calibrated on synthetic keys behaves on strings, including abstention, ambiguous pitch evidence and the existing guitar frames.
+
+The [research direction](docs/research_direction.md) sets out how to test whether object transitions improve 3D hand estimates. The [video attribution experiments](docs/pianovam_attribution.md) establish the key-motion controls and a strong piano event baseline. The [3D constraint audit](docs/contact_constraint_audit.md) measures the effect of correct and wrong contact evidence in simulation.
+
+See the [research sprint and agent assignments](docs/handoffs/README.md) for the typing, 3D refinement and piano experiments.
+
+The [first research milestone](docs/milestone_1_results.md) compares automatic finger and target selection with absolute pose recovery on synthetic strings, keys and buttons. The [experiment protocol](docs/research_plan.md) includes commands for generating the 3,000 examples, running the baselines and ablations, and reproducing the guitar sensitivity study.
+
+The [PianoVAM benchmark](docs/pianovam_results.md) measures whether a brief sequence of video-derived hand landmarks helps recover when a key was pressed and which finger pressed it. It includes a performer-disjoint comparison and reproduction commands.
+
+The [piano video experiment](docs/pianovam_video.md) compares hand landmarks with local RGB changes at the keys on five development performers. It includes shifted controls, threshold selection and a failure analysis.
+
+## Three-note guitar demo
+
+The [guitar demo](docs/guitar_demo.md) shows the team's source frames alongside baseline and contact-refined meshes from the same side angle. It includes a render command and a comparison against the original guitar optimizer.
+
 ## Inspect the coarse HaMeR result first
 
 Open the [interactive pilot report](outputs/evaluation/01_Pilot_index/baseline.html) in a local browser. Keep it in this checkout so it can load the original PNG. Choose **Photo**, **Raw HaMeR**, then **Registered** to compare the same crop. Select **Index** and switch to **Side view** to see the gap along the string-plane normal. **Orbit in 3D** opens the existing full-scene viewer.
@@ -37,6 +61,10 @@ python3 -m unittest discover -s tests -v
 ```
 
 For a chord frame, repeat `--contact FINGER STRING FRET` to fit multiple supplied contacts in one mesh. See the [chord commands, output fields, and evaluation format](docs/contact_experiment.md#fit-a-supplied-chord-hypothesis).
+
+Use `--auto-chord` to infer the fingers, strings, and frets from the registered hand and fretboard. The selector can leave any finger free. See the [automatic chord example](docs/contact_experiment.md#infer-chord-contacts).
+
+Use `--guess-chord` to compare 52 fingerings across 47 chord forms at every fret offset that fits the registered grid. It guesses the shape, offset, and targets from the observed hand and fretboard. See the [shape-guided comparison](docs/contact_experiment.md#guess-a-chord-shape).
 
 On macOS run `open outputs/hamer/01_Pilot_index/comparison.html`. The optimizer uses the original PNG and registered geometry to deform the selected finger while preserving mesh topology. It writes the full mesh to `refined_hand.json` beside the baseline. The [optimizer and evaluator notes](docs/contact_experiment.md) explain the loss and results. Both poses predict string 2, fret 2. The index tip moves from 11.05 mm to 0.14 mm away from that modeled segment. The tentative pilot label cannot establish an accuracy gain.
 
