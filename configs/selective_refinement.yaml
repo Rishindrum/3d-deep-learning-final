@@ -1,0 +1,10 @@
+{
+  "benchmark": "configs/milestone_1.yaml",
+  "output": "runs/selective_refinement",
+  "fresh_seed": 84271,
+  "folds": 5,
+  "fold_seed": 20317,
+  "hover_budget": 0.60,
+  "logistic_l2": 1.0,
+  "rerank_weights": [0.0, 0.25, 0.5, 1.0, 2.0, 4.0]
+}
