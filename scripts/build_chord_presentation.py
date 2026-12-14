@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from chord_selection import OPEN_CHORD_SHAPES, guess_chord, position_scores
+from chord_selection import CHORD_FINGERINGS, OPEN_CHORD_SHAPES, guess_chord, position_scores
 
 
 SECTIONS = (
@@ -111,7 +111,7 @@ def sheets(output, frames, examples, photos):
     varied = np.full((1080, 1920, 3), (247, 248, 245), np.uint8)
     title(varied, "Four ways to refine a guitar hand", "Registered HaMeR on the left and the fitted mesh on the right", y=50)
     names = {"single": "11_String_1_fret_1.png", "supplied": "02_C1.png",
-             "free": "07_A1.png", "shape": "09_G1.png"}
+             "free": "07_A1.png", "shape": "07_A1.png"}
     for index, (mode, cases) in enumerate(examples.items()):
         name = names[mode] if names[mode] in cases else next(iter(cases))
         case, photo = cases[name], photos[name]
@@ -148,13 +148,13 @@ def shifted_shape_sheet(output):
     """Show actual selector outputs for exact, synthetic projected fingertips."""
     image = np.full((1080, 1920, 3), (247, 248, 245), np.uint8)
     title(image, "The same fingering can move up the neck",
-          f"Controlled test with synthetic fingertip projections  |  {len(OPEN_CHORD_SHAPES)} chord shapes searched", y=75)
+          f"Controlled test with synthetic fingertip projections  |  {len(CHORD_FINGERINGS)} fingerings searched", y=75)
     fingers = ("index", "middle", "ring", "little")
     keys = [(s, f) for s in range(1, 7) for f in range(1, 9)]
     segments = np.array([[[64*(f-1), 60*s], [64*f, 60*s]] for s, f in keys])
     energy = np.zeros((len(fingers), len(keys)))
     colors = ((30, 122, 211), (178, 110, 31), (136, 85, 156), (86, 139, 55))
-    cases = (("E minor", 0), ("E minor", 3), ("B 7", 4))
+    cases = (("E minor", 0), ("E minor", 3), ("B diminished", 3))
     for column, (shape, offset) in enumerate(cases):
         targets = np.full((len(fingers), 2), -500.)
         for finger, string, fret in OPEN_CHORD_SHAPES[shape]:
@@ -243,8 +243,8 @@ if __name__ == "__main__":
     parser.add_argument("--single-chord-root", type=Path, default=Path("runs/chord-one-contact"),
                         help="Optional one-contact comparisons on the chord frames")
     parser.add_argument("--auto-root", type=Path, default=Path("runs/automatic-chords"))
-    parser.add_argument("--shape-root", type=Path, default=Path("runs/chord-shapes-expanded"))
-    parser.add_argument("--output", type=Path, default=Path("runs/chord-presentation-expanded"))
+    parser.add_argument("--shape-root", type=Path, default=Path("runs/chord-shapes-extended"))
+    parser.add_argument("--output", type=Path, default=Path("runs/chord-presentation-extended"))
     args = parser.parse_args()
     frames, examples = collect(((args.original_root, args.single_chord_root), (args.original_root,),
                                 (args.auto_root,), (args.shape_root,)))

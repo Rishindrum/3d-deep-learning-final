@@ -359,6 +359,7 @@ def refine(hand, board, camera, image=None, *, contacts=None, automatic_chord=Fa
             selection.update(chord_guess=shape["chord"] if shape else None,
                              chord_shape=shape["shape"] if shape else None,
                              fret_offset=shape["fret_offset"] if shape else None,
+                             equivalent_chords=shape["equivalent_chords"] if shape else [],
                              shape_rankings=rankings, minimum_anchors=MIN_SHAPE_ANCHORS,
                              fallback_to_free_assignment=shape is None)
         mesh_settings["max_iter"] = 3 * MESH_SETTINGS["max_iter"]
@@ -451,7 +452,7 @@ def write_comparison(folder, hand, refined, board, camera):
     data = dict(sample=hand["sample_id"], contacts=contacts, contact_count=len(selected),
                 contact_source=refined["contact_source"], faces=hand["faces"],
                 chord_guess=selection.get("chord_guess"), chord_shape=selection.get("chord_shape"),
-                fret_offset=selection.get("fret_offset"),
+                fret_offset=selection.get("fret_offset"), equivalent_chords=selection.get("equivalent_chords", []),
                 normal=plane(board)[1].tolist(), image=quote(Path(os.path.relpath(image, folder)).as_posix()),
                 grid=coordinates([p["point_mm"] for p in grid]),
                 keys=[[p["string"], p["fret"]] for p in grid],

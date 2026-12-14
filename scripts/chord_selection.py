@@ -32,7 +32,42 @@ OPEN_CHORD_SHAPES = {
     "F major": (("index", 2, 1), ("middle", 3, 2), ("ring", 4, 3)),
     "G major": (("index", 5, 2), ("middle", 6, 3), ("ring", 1, 3)),
     "G 7": (("index", 1, 1), ("middle", 5, 2), ("ring", 6, 3)),
+    "A maj7": (("index", 3, 1), ("middle", 4, 2), ("ring", 2, 2)),
+    "A minor7": (("index", 2, 1), ("middle", 4, 2)),
+    "A 6": (("index", 3, 2), ("middle", 2, 2), ("little", 4, 4)),
+    "A add9": (("index", 4, 2), ("middle", 2, 2), ("ring", 3, 4)),
+    "A 7sus4": (("index", 4, 2), ("ring", 2, 3)),
+    "A 9": (("index", 4, 2), ("middle", 2, 2), ("ring", 1, 3), ("little", 3, 4)),
+    "B minor": (("index", 5, 2), ("middle", 2, 3), ("ring", 4, 4), ("little", 3, 4)),
+    "B minor7": (("index", 5, 2), ("ring", 3, 2), ("little", 1, 2)),
+    "B diminished": (("index", 5, 2), ("middle", 4, 3), ("ring", 2, 3), ("little", 3, 4)),
+    "C maj7": (("middle", 4, 2), ("ring", 5, 3)),
+    "C minor": (("index", 4, 1), ("middle", 2, 1), ("little", 1, 3)),
+    "C 6": (("index", 2, 1), ("middle", 4, 2), ("ring", 5, 3), ("little", 3, 2)),
+    "D maj7": (("index", 3, 2), ("middle", 2, 2), ("ring", 1, 2)),
+    "D minor7": (("index", 2, 1), ("middle", 1, 1), ("ring", 3, 2)),
+    "D 6": (("index", 3, 2), ("middle", 1, 2)),
+    "D add9": (("index", 3, 2), ("middle", 2, 3), ("ring", 4, 4)),
+    "E maj7": (("index", 4, 1), ("middle", 3, 1), ("ring", 5, 2)),
+    "E minor7": (("index", 5, 2), ("middle", 4, 2), ("ring", 2, 3)),
+    "E 6": (("index", 3, 1), ("middle", 5, 2), ("ring", 4, 2), ("little", 2, 2)),
+    "E add9": (("index", 3, 1), ("middle", 5, 2), ("little", 4, 4)),
+    "E 7sus4": (("index", 5, 2), ("ring", 3, 2)),
+    "F maj7": (("index", 2, 1), ("middle", 3, 2), ("ring", 4, 3)),
+    "F minor": (("index", 3, 1), ("middle", 2, 1), ("ring", 4, 3)),
+    "G maj7": (("index", 5, 2), ("middle", 6, 3), ("ring", 1, 2)),
+    "G minor": (("index", 3, 3), ("middle", 2, 3), ("ring", 1, 3)),
+    "G minor7": (("index", 1, 1), ("middle", 3, 3), ("ring", 2, 3), ("little", 4, 5)),
+    "G 6": (("index", 5, 2), ("middle", 6, 3)),
 }
+ALTERNATE_FINGERINGS = (
+    ("A major", (("index", 3, 2), ("middle", 4, 2), ("ring", 2, 2))),
+    ("C add9", (("index", 4, 2), ("middle", 5, 3), ("ring", 2, 3))),
+    ("E minor", (("index", 5, 2), ("middle", 4, 2))),
+    ("F major", (("index", 2, 1), ("middle", 3, 2), ("ring", 5, 3), ("little", 4, 3))),
+    ("G major", (("index", 5, 2), ("middle", 6, 3), ("ring", 2, 3), ("little", 1, 3))),
+)
+CHORD_FINGERINGS = (*OPEN_CHORD_SHAPES.items(), *ALTERNATE_FINGERINGS)
 MIN_SHAPE_ANCHORS = 2
 CHROMATIC_NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 
@@ -82,7 +117,7 @@ def guess_chord(fingers, keys, scores, pixel_gaps, fit_energy):
     best_by_finger = np.log1p(scores.min(axis=1))
     idle_costs = robust_free + np.maximum(0, robust_free - best_by_finger)
     guesses = []
-    for name, shape in OPEN_CHORD_SHAPES.items():
+    for name, shape in CHORD_FINGERINGS:
         used = {finger for finger, _, _ in shape}
         if not used <= finger_rows.keys():
             continue
@@ -111,6 +146,14 @@ def guess_chord(fingers, keys, scores, pixel_gaps, fit_energy):
                                 cost=cost, anchors=anchors, required_anchors=required_anchors, contacts=choices))
     guesses.sort(key=lambda guess: (guess["cost"], guess["fret_offset"], guess["shape"]))
     winner = next((guess for guess in guesses if guess["anchors"] >= guess["required_anchors"]), None)
+    if winner is not None:
+        def assignment(guess):
+            return {(c["finger"], c["string"], c["fret"]) for c in guess["contacts"]}
+
+        chosen = assignment(winner)
+        equivalent = sorted({guess["chord"] for guess in guesses
+                             if guess["chord"] != winner["chord"] and assignment(guess) == chosen})
+        winner = dict(winner, equivalent_chords=equivalent)
     return winner, guesses
 
 

@@ -226,18 +226,22 @@ class ContactTest(unittest.TestCase):
         fingers = ("index", "little", "middle", "ring")
         keys = [(s, f) for s in range(1, 7) for f in range(1, 4)]
         scores = np.full((len(fingers), len(keys)), 4.)
-        for finger, string, fret in OPEN_CHORD_SHAPES["G major"][:2]:
+        for finger, string, fret in OPEN_CHORD_SHAPES["A major"][:2]:
             scores[fingers.index(finger), keys.index((string, fret))] = .2
         score_r, pos = fingers.index("ring"), keys.index((1, 2))
-        scores[score_r, pos] = 1.5
+        scores[score_r, pos] = .5
+        scores[score_r, keys.index((2, 2))] = .72
         energy = np.zeros_like(scores)
         winner, ranked = guess_chord(fingers, keys, scores, scores, energy)
-        self.assertEqual(winner["chord"], "G major")
+        self.assertEqual(winner["chord"], "A major")
         self.assertEqual(winner["anchors"], 2)
-        self.assertEqual(winner["contacts"][-1]["fret"], 3)
-        self.assertEqual({result["shape"] for result in ranked}, set(OPEN_CHORD_SHAPES))
+        self.assertEqual((winner["contacts"][-1]["string"], winner["contacts"][-1]["fret"]), (2, 2))
+        self.assertEqual({result["shape"] for result in ranked},
+                         {name for name, contacts in OPEN_CHORD_SHAPES.items()
+                          if all(fret <= 3 for _, _, fret in contacts)})
         self.assertTrue(any(result["fret_offset"] > 0 for result in ranked))
         scores[fingers.index("middle")] = 4.
+        scores[score_r, pos] = 4.
         self.assertIsNone(guess_chord(fingers, keys, scores, scores, energy)[0])
 
     def test_shape_search_transposes_two_and_four_finger_chords(self):
@@ -262,6 +266,25 @@ class ContactTest(unittest.TestCase):
                 _, sparse = guess_chord(fingers, [keys[j] for j in subset], scores[:, subset],
                                         gaps[:, subset], energy[:, subset])
                 self.assertTrue(all((c["string"], c["fret"]) != keep for row in sparse for c in row["contacts"]))
+
+    def test_extended_vocabulary_recovers_distinct_and_ambiguous_fingerings(self):
+        fingers = ("index", "middle", "ring", "little")
+        keys = [(s, f) for s in range(1, 7) for f in range(1, 13)]
+        cases = (
+            ("B diminished", 3, {"D diminished"},
+             (("index", 5, 5), ("middle", 4, 6), ("ring", 2, 6), ("little", 3, 7))),
+            ("E minor", 2, {"F# minor"}, (("index", 5, 4), ("middle", 4, 4))),
+            ("F major", 0, {"F major", "F maj7"}, (("index", 2, 1), ("middle", 3, 2), ("ring", 4, 3))),
+        )
+        for shape, offset, chords, contacts in cases:
+            with self.subTest(shape=shape, offset=offset):
+                scores = np.full((len(fingers), len(keys)), 8.)
+                for finger, string, fret in contacts:
+                    scores[fingers.index(finger), keys.index((string, fret))] = 0.
+                winner, _ = guess_chord(fingers, keys, scores, scores, np.zeros_like(scores))
+                self.assertEqual(winner["fret_offset"], offset)
+                self.assertEqual({winner["chord"], *winner["equivalent_chords"]}, chords)
+                self.assertEqual({(c["finger"], c["string"], c["fret"]) for c in winner["contacts"]}, set(contacts))
 
     def test_no_contact_preserves_mesh_and_exports_comparison(self):
         hand = deepcopy(self.hand)

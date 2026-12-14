@@ -108,33 +108,35 @@ Use `--contact-count 3` with `--auto-chord` to supply only the count. The select
 ### Guess a chord shape
 
 ```sh
-python scripts/refine_contact.py refine outputs/hamer/07_A1 outputs/hamer/09_G1 --guess-chord --output-root runs/chord-shapes-expanded
+python scripts/refine_contact.py refine outputs/hamer/07_A1 outputs/hamer/09_G1 --guess-chord --output-root runs/chord-shapes-extended
 ```
 
-The mode compares 20 common major, minor, seventh, suspended, and added-note shapes, with two to four fretting fingers. It translates each shape by every nonnegative fret offset that keeps all its contacts on the registered grid. For example, an E minor shape uses fret 2 at the nut and absolute fret 5 if it starts three frets up. The output implies G minor under the corresponding capo tuning and voicing. The offset is inferred from fingertip positions. A physical capo and which strings actually sound require separate evidence.
+The mode compares 52 fingerings across 47 chord forms, with two to four fretting fingers. It includes major and minor sevenths, sixths, ninths, diminished shapes and alternate fingerings of A major, Cadd9, E minor, F major and G major. It translates each fingering by every nonnegative fret offset that keeps all its contacts on the registered grid. For example, an E minor shape uses fret 2 at the nut and absolute fret 5 if it starts three frets up. The output implies G minor under the corresponding capo tuning and voicing. A physical capo and which strings actually sound require separate evidence.
 
 The ranking uses the projected fingertip locations and fit costs for the complete set of contacts. Two- and three-finger shapes need two contacts that beat their free costs. Four-finger shapes need three. The score includes the cost of leaving a finger free, which increases when that finger is near a possible contact. A logarithm reduces the influence of a poorly localized fingertip. The best supported shape supplies targets to the same mesh fitter. With no supported shape the solver falls back to the free assignment and records an empty chord guess. The export includes the full ranking, shape and offset, number of supporting fingers, and absolute string/fret targets.
 
-Filenames, supplied targets and evaluation labels never enter the guess. This vocabulary includes one fingering per shape and regular single-string contacts. Different voicings can look similar from one image. Barre chords and multiple simultaneous contacts from one finger need a different contact representation.
+Filenames, supplied targets and evaluation labels never enter the guess. The viewer also lists chord names that yield the exact same finger, string and fret assignment as the chosen shape. In one F major voicing, playing the open high E makes Fmaj7 and leaves all three fretted contacts identical. Barre chords and multiple simultaneous contacts from one finger need a different contact representation.
 
 ### Presentation comparisons
 
 Package the four saved methods from the repository root. Pass the folder containing the original single-note and supplied-target runs. This example uses the path from the separate refinement checkout.
 
 ```sh
-python scripts/refine_contact.py refine outputs/hamer/0[2345789]_* outputs/hamer/10_G2 --guess-chord --output-root runs/chord-shapes-expanded
+python scripts/refine_contact.py refine outputs/hamer/0[2345789]_* outputs/hamer/10_G2 --guess-chord --output-root runs/chord-shapes-extended
 python scripts/build_chord_presentation.py --original-root ../../runs/before-after
 ```
 
-The gallery defaults to `runs/chord-presentation-expanded/index.html` and includes the single-note examples and all four methods on both takes of A, C, D, and G. It also exports three 1920 × 1080 PNGs for slides, including a controlled example with synthetic projected fingertips for shifted E minor and B7 shapes. The one-finger chord fits live in `runs/chord-one-contact`. The closest-string/free and shape-guided fits use their own output roots. The earlier four-shape results remain in `runs/chord-shapes` and `runs/chord-presentation`.
+The gallery defaults to `runs/chord-presentation-extended/index.html` and includes the single-note examples and all four methods on both takes of A, C, D, and G. It also exports three 1920 x 1080 PNGs for slides, including a controlled example with synthetic projected fingertips for shifted E minor and B diminished shapes. The one-finger chord fits live in `runs/chord-one-contact`. The four- and 20-shape runs are available in `runs/chord-shapes` and `runs/chord-shapes-expanded`, respectively, with galleries in `runs/chord-presentation` and `runs/chord-presentation-expanded`.
 
 | Chord | Closest string or free | Guessed shape |
 | --- | --- | --- |
 | A | Both takes put the ring finger on string 1, fret 2 | Both move the ring finger to string 2, fret 2 |
 | C and D | Both takes of each match the supplied sets | Same sets and fits |
-| G | Both takes leave the ring finger free. Take 2 also puts the index finger on string 4, fret 2. | Both add the ring finger on string 1, fret 3 and put the index finger on string 5, fret 2 |
+| G | Both takes leave the ring finger free. Take 2 also puts the index finger on string 4, fret 2. | Both pick G6 and leave the ring finger free. Both put the index finger on string 5, fret 2. |
 
-The closest-string/free mode matched 4 of 8 supplied contact sets. The expanded search matched 8 of 8 after ranking 209 hypotheses per photo. All eight selected offset zero and produced the same mesh fits as the earlier four-shape mode. On the four fits that changed relative to closest-string/free, the shape prior increased RMS movement of the projected mesh relative to registered HaMeR by 2.7–4.1 px. This measures the amount of movement in the image. Higher-fret recovery was checked with synthetic fingertip positions. The real photos do not establish accuracy on capo recordings or against independent real 3D data.
+The closest-string/free mode matched 4 of 8 supplied contact sets. The 20-shape search matched 8 of 8 among 209 hypotheses per photo. The 52-fingering search matched 6 of 8 among 531 hypotheses per photo. Both G takes favored G6 because its two strong contacts explain the pose at lower cost than forcing the weak ring-finger contact. The current photos test unshifted chords. Higher-fret recovery was checked with synthetic fingertip positions.
+
+For the demo, show A as a successful joint inference and G as a failure from adding a plausible alternative. For evaluation, freeze the catalogue and fit settings, collect independent contact references on new chords, capo positions, and hovers, then compare the contact sets and photo alignment across methods. Video or audio evidence could distinguish shapes that a still frame scores similarly. Independent 3D hand positions are needed to quantify metric pose improvement.
 
 ## Teammate 3 · Evaluation
 

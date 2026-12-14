@@ -68,7 +68,8 @@ function selectFinger(contact) {
   const shape=d.chord_shape?d.chord_shape+' shape at offset +'+d.fret_offset:d.chord_guess+' shape';
   const target=d.chord_guess?shape+', target string '+string+', fret '+fret+'. ':
     ['automatic_chord','guessed_chord'].includes(d.contact_source)?'Automatic target string '+string+', fret '+fret+'. ':'';
-  $('motion').textContent=hasContacts?target+'The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.':
+  const equivalents=d.equivalent_chords?.length?'These contacts also fit '+d.equivalent_chords.join(', ')+'. ':'';
+  $('motion').textContent=hasContacts?target+equivalents+'The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.':
     'Both panels show the HaMeR pose. The highlighted segment is a nearest-segment diagnostic.';
   panels.forEach((panel,k)=>{
   const pose=poses[k], read=readings[k], plane=dot(minus(pose.xyz[i],a),N);
