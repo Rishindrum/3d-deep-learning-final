@@ -1,4 +1,4 @@
-"""Align a flat fret grid to the visible pilot-frame intersections."""
+"""Align a flat fret grid to visible string and fret-wire intersections."""
 
 import argparse
 import json
@@ -19,8 +19,8 @@ def project(points, pose, camera, distortion):
     return projected.reshape(-1, 2)
 
 
-def register(calibration_path, output_dir, measured_spans):
-    landmarks = json.loads(Path("docs/pilot_fretboard_landmarks.json").read_text())
+def register(calibration_path, output_dir, measured_spans, landmarks_path):
+    landmarks = json.loads(landmarks_path.read_text())
     guitar = json.loads(Path("measurements.json").read_text())["guitar"]
     calibration = json.loads(calibration_path.read_text())
     camera = np.array(calibration["camera_matrix"], dtype=float)
@@ -29,7 +29,7 @@ def register(calibration_path, output_dir, measured_spans):
     image = cv2.imread(str(Path("data/guitar/frames") / landmarks["sample_id"]))
     size = (calibration["image_height_px"], calibration["image_width_px"])
     if image is None or image.shape[:2] != size:
-        raise ValueError("Pilot image is missing or its size differs from calibration")
+        raise ValueError("Guitar image is missing or its size differs from calibration")
     if calibration["pixel_coordinates"] != landmarks["pixel_coordinates"]:
         raise ValueError("Landmarks and calibration use different pixel conventions")
 
@@ -87,7 +87,7 @@ def register(calibration_path, output_dir, measured_spans):
         "pixel_coordinates": landmarks["pixel_coordinates"],
         "coordinate_system": "OpenCV camera, x right, y down, z away from camera, millimeters",
         "status": "Provisional flat string plane; fret height, string action, and radius not modeled",
-        "span_source": "measured" if measured_spans is not None else "estimated from pilot pixels",
+        "span_source": "measured" if measured_spans is not None else "estimated from image pixels",
         "outer_string_spans_mm": {"nut": float(spans[0]), "fret_12": float(spans[1])},
         "landmark_count": len(observed),
         "landmark_rms_px": rms,
@@ -109,6 +109,7 @@ if __name__ == "__main__":
     parser.add_argument("--calibration", type=Path,
                         default=Path("outputs/calibration-reviewed/camera.json"))
     parser.add_argument("--output", type=Path, default=Path("outputs/hamer/01_Pilot_index"))
+    parser.add_argument("--landmarks", type=Path, default=Path("docs/pilot_fretboard_landmarks.json"))
     parser.add_argument("--spans-mm", type=float, nargs=2, metavar=("NUT", "FRET12"))
     arguments = parser.parse_args()
-    register(arguments.calibration, arguments.output, arguments.spans_mm)
+    register(arguments.calibration, arguments.output, arguments.spans_mm, arguments.landmarks)

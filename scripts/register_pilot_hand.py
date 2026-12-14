@@ -97,7 +97,9 @@ def register(args):
     }
     (args.output / "baseline_hand.json").write_text(json.dumps(report, indent=2) + "\n")
     # A frame may be exported directly into the method folder or to a custom directory.
-    camera_copy = (args.output.parent if args.output == DEFAULT_SAMPLE else args.output) / "camera.json"
+    method_folder = DEFAULT_SAMPLE.parent.resolve()
+    camera_folder = args.output.parent if args.output.parent.resolve() == method_folder else args.output
+    camera_copy = camera_folder / "camera.json"
     for source, destination in ((args.calibration, camera_copy),
                                 (args.fretboard, args.output / "fretboard.json")):
         if source.resolve() != destination.resolve():
