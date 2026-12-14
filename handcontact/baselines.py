@@ -89,7 +89,7 @@ def original(obs, image=None, finger=None):
     chosen = proposal["selected_contact"]
     i = hand.names.index(chosen["finger"])
     segment = candidates[chosen["string"], chosen["fret"]]
-    vertices, stats = legacy.refine_mesh(record, camera, surface, segment, proposal, image)
+    vertices, stats = legacy.refine_mesh(record, camera, surface, {chosen["finger"]: segment}, image)
     # Apply the common readout to the final pose, independent of the internal choice.
     point = vertices[hand.tips[i]][None]
     j = int(obs.obj.distances(point).argmin())
