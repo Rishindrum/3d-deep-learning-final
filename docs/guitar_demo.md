@@ -27,3 +27,35 @@ MPLBACKEND=Agg python scripts/run_guitar_demo.py --ffmpeg /usr/bin/ffmpeg
 ```
 
 Use `--silent` for playback without tone synthesis. Use `--samples 01_Pilot_index 11_String_1_fret_1 12_String_1_fret_3 13_String_1_fret_2` to include the tentative pilot. Put a copy of the original source recording under `data/guitar/` if it becomes available. For a continuous melody, run HaMeR and fretboard tracking on the source frames of a take with separated notes. Keep the original audio for playback and use independently checked notes and finger contacts to score the two poses.
+
+## Continuous performance with source audio
+
+Start with a single continuous take filmed with its original audio. Keep the camera and neck reasonably steady. A melody fretted one note at a time works with the current detector. If testing fretted finger accuracy, use a fingering without open strings so each scored note has a fretting digit. Use the camera calibration for the take's actual lens, orientation and image dimensions. The existing calibration applies to the original recording setup.
+
+The continuous renderer uses one clock for decoded source frames, source audio and predicted notes. It shows the untrimmed frame interval at the selected output rate, reads both poses on the same frames, and plays the original audio from that interval. It marks frames with missing hand or fretboard exports. The note strip uses estimates from the recorded waveform. It allows repeated pitches to become separate notes when a fresh attack is detected. Open strings, overlapping notes, missed attacks and noisy recordings can cause attribution errors. For quantitative results, check the note, finger and fret against separate labels.
+
+1. Prepare the song and note timeline. Optionally trim a known section with `--start` and `--duration` in source seconds.
+
+   ```bash
+   python scripts/run_guitar_song.py prepare data/guitar/take.mov runs/guitar_song --fps 24
+   ```
+
+2. Create a seed fretboard export on a prepared frame where the strings and fret wires are visible. The landmark format is illustrated by the [pilot annotation](pilot_fretboard_landmarks.json). Use the prepared frame's PNG name as the sample ID. The existing fretboard registrar accepts `--frame-dir runs/guitar_song/frames`. Track from the seed frame through the take. The following command uses frame zero and the original camera calibration for illustration.
+
+   ```bash
+   python scripts/track_song_fretboard.py runs/guitar_song outputs/hamer/camera.json runs/guitar_song/seed/fretboard.json 0 runs/guitar_song/poses
+   ```
+
+3. Run [HaMeR's batch inference](https://github.com/geopavlakos/hamer/blob/main/demo.py) from its checkout. Set the image and output folders to the full paths of `runs/guitar_song/frames` and `runs/guitar_song/raw` and use `--file_type '*.png' --body_detector regnety --save_mesh`. Register the exports. The selector identifies the hand closest to the visible fretboard and leaves ambiguous frames pending.
+
+   ```bash
+   python scripts/register_song_hands.py runs/guitar_song runs/guitar_song/raw outputs/hamer/camera.json runs/guitar_song/poses
+   ```
+
+4. Render the comparison. The output is an H.264 MP4 with AAC source audio and a JSON file containing the time, estimated pitch and common pose readout for each frame.
+
+   ```bash
+   MPLBACKEND=Agg python scripts/run_guitar_song.py render runs/guitar_song runs/guitar_song/poses outputs/hamer/camera.json runs/guitar_song/performance.mp4
+   ```
+
+The integration check used 24 numbered frames, a known synthetic soundtrack and one missing pose. The rendered video retained all 24 frames and its decoded audio had zero sample lag against the input in each of three windows. The four test notes, including consecutive notes of the same pitch, were detected within 10 ms of their generated attacks. A separate translated nine-frame image check exercised board tracking and mesh registration. These checks validate the video assembly and clock handling. A full real melody and its accuracy remain unmeasured.

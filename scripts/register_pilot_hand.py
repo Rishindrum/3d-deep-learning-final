@@ -105,6 +105,9 @@ def register(args):
         if source.resolve() != destination.resolve():
             shutil.copyfile(source, destination)
 
+    if getattr(args, "no_overlay", False):
+        return
+
     silhouette = np.zeros((height, width), dtype=np.uint8)
     screen = np.rint(pixels).astype(np.int32)
     for face in faces:

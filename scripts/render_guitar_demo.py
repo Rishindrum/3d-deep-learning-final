@@ -72,7 +72,7 @@ def scene(note):
         return (xyz - center) @ basis
 
     same_scale = [
-        transform(v)[:, :2] for v in (note["vertices"][0], note["vertices"][2])
+        transform(v)[:, :2] for v in (note["vertices"][0], note["vertices"][-1])
     ]
     reach = np.concatenate(same_scale)
     low, high = reach.min(axis=0) - 10, reach.max(axis=0) + 10

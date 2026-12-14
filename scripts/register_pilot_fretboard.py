@@ -19,14 +19,15 @@ def project(points, pose, camera, distortion):
     return projected.reshape(-1, 2)
 
 
-def register(calibration_path, output_dir, measured_spans, landmarks_path):
+def register(calibration_path, output_dir, measured_spans, landmarks_path,
+             frame_dir=Path("data/guitar/frames")):
     landmarks = json.loads(landmarks_path.read_text())
     guitar = json.loads(Path("measurements.json").read_text())["guitar"]
     calibration = json.loads(calibration_path.read_text())
     camera = np.array(calibration["camera_matrix"], dtype=float)
     distortion = np.array([calibration["distortion_coefficients"][key]
                            for key in ("k1", "k2", "p1", "p2", "k3")])
-    image = cv2.imread(str(Path("data/guitar/frames") / landmarks["sample_id"]))
+    image = cv2.imread(str(frame_dir / landmarks["sample_id"]))
     size = (calibration["image_height_px"], calibration["image_width_px"])
     if image is None or image.shape[:2] != size:
         raise ValueError("Guitar image is missing or its size differs from calibration")
@@ -111,5 +112,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=Path("outputs/hamer/01_Pilot_index"))
     parser.add_argument("--landmarks", type=Path, default=Path("docs/pilot_fretboard_landmarks.json"))
     parser.add_argument("--spans-mm", type=float, nargs=2, metavar=("NUT", "FRET12"))
+    parser.add_argument("--frame-dir", type=Path, default=Path("data/guitar/frames"))
     arguments = parser.parse_args()
-    register(arguments.calibration, arguments.output, arguments.spans_mm, arguments.landmarks)
+    register(arguments.calibration, arguments.output, arguments.spans_mm, arguments.landmarks, arguments.frame_dir)
