@@ -29,6 +29,10 @@ The [PianoVAM benchmark](docs/pianovam_results.md) measures whether a brief sequ
 
 The [piano video experiment](docs/pianovam_video.md) compares hand landmarks with local RGB changes at the keys on five development performers. It includes shifted controls, threshold selection and a failure analysis.
 
+## Three-note guitar demo
+
+The [guitar demo](docs/guitar_demo.md) shows the team's source frames alongside baseline and contact-refined meshes from the same side angle. It includes a render command and a comparison against the original guitar optimizer.
+
 ## Inspect the coarse HaMeR result first
 
 Open the [interactive pilot report](outputs/evaluation/01_Pilot_index/baseline.html) in a local browser. Keep it in this checkout so it can load the original PNG. Choose **Photo**, **Raw HaMeR**, then **Registered** to compare the same crop. Select **Index** and switch to **Side view** to see the gap along the string-plane normal. **Orbit in 3D** opens the existing full-scene viewer.

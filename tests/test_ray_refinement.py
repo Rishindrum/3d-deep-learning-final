@@ -7,6 +7,7 @@ from scipy.optimize import minimize_scalar
 
 from handcontact.adapters import REAL, guitar
 from handcontact.geometry import InteractionObject, layout
+from handcontact.guitar_scale import refine_note
 from handcontact.ray_refinement import (
     CONTACT_SD_MM,
     DEPTH_SD_MM,
@@ -63,6 +64,37 @@ class RayRefinementTests(unittest.TestCase):
             rtol=0,
         )
         np.testing.assert_array_equal(update(obs, hypotheses, FREE), obs.hand.vertices)
+
+    def test_uniform_refinement_preserves_projection_and_mesh_proportions(self):
+        obs = guitar(REAL[1])
+        fit = refine_note(obs)
+        self.assertNotEqual(fit.pair, FREE)
+        before = obs.hand.vertices
+        self.assertGreater(np.linalg.norm(fit.vertices - before), 1.0)
+        np.testing.assert_allclose(
+            obs.camera.project(fit.vertices),
+            obs.camera.project(before),
+            atol=1e-8,
+            rtol=0,
+        )
+        edges = obs.hand.faces[:, :2]
+        before_lengths = np.linalg.norm(
+            before[edges[:, 0]] - before[edges[:, 1]], axis=1
+        )
+        after_lengths = np.linalg.norm(
+            fit.vertices[edges[:, 0]] - fit.vertices[edges[:, 1]], axis=1
+        )
+        np.testing.assert_allclose(
+            after_lengths, before_lengths * fit.scale, atol=1e-10
+        )
+        i, j = fit.pair
+        old = obs.obj.distances(obs.hand.points)[i, j]
+        new = obs.obj.distances(fit.vertices[obs.hand.tips])[i, j]
+        self.assertLess(new, old)
+        obs.visible[:] = False
+        abstain = refine_note(obs)
+        self.assertEqual(abstain.pair, FREE)
+        np.testing.assert_array_equal(abstain.vertices, before)
 
     def test_shared_pitch_and_no_candidate(self):
         board = layout("guitar", np.zeros(3), np.eye(3))

@@ -1,0 +1,184 @@
+{
+  "source": "IMG_1456.MOV extracted stills",
+  "synthetic": {
+    "cases": 600,
+    "seed": 17963,
+    "active_tip_median_mm": [
+      32.09270887893659,
+      17.795624348277162
+    ],
+    "active_tip_harm_over_2mm": 0.23,
+    "common_readout_before_after": [
+      0.2,
+      0.24333333333333335
+    ],
+    "image_proposal_accuracy": 0.315
+  },
+  "notes": [
+    {
+      "sample": "11_String_1_fret_1.png",
+      "source_seconds": 71.3,
+      "predicted_pair": [
+        "index",
+        [
+          1,
+          1
+        ]
+      ],
+      "scale": 0.8895043228413617,
+      "reference": [
+        "index",
+        [
+          1,
+          1
+        ]
+      ],
+      "hamer": {
+        "readout": [
+          "thumb",
+          [
+            1,
+            1
+          ]
+        ],
+        "selected_segment_gap_mm": 31.73748562619795,
+        "pixel_change_max": 0.0,
+        "max_edge_change": 0.0
+      },
+      "original": {
+        "readout": [
+          "index",
+          [
+            1,
+            1
+          ]
+        ],
+        "selected_segment_gap_mm": 0.34114361433283075,
+        "pixel_change_max": 26.582463979897973,
+        "max_edge_change": 0.19365749249129616
+      },
+      "scaled": {
+        "readout": [
+          "index",
+          [
+            1,
+            1
+          ]
+        ],
+        "selected_segment_gap_mm": 3.2020811943721177,
+        "pixel_change_max": 4.582862941503293e-13,
+        "max_edge_change": 0.11049567715865194
+      }
+    },
+    {
+      "sample": "12_String_1_fret_3.png",
+      "source_seconds": 76.2,
+      "predicted_pair": [
+        "index",
+        [
+          1,
+          3
+        ]
+      ],
+      "scale": 0.9141338435822303,
+      "reference": [
+        "index",
+        [
+          1,
+          3
+        ]
+      ],
+      "hamer": {
+        "readout": [
+          "thumb",
+          [
+            1,
+            3
+          ]
+        ],
+        "selected_segment_gap_mm": 23.637548846781957,
+        "pixel_change_max": 0.0,
+        "max_edge_change": 0.0
+      },
+      "original": {
+        "readout": [
+          "index",
+          [
+            1,
+            3
+          ]
+        ],
+        "selected_segment_gap_mm": 0.06828682058706645,
+        "pixel_change_max": 21.835285437777983,
+        "max_edge_change": 0.1602868562129759
+      },
+      "scaled": {
+        "readout": [
+          "index",
+          [
+            1,
+            3
+          ]
+        ],
+        "selected_segment_gap_mm": 0.8642872247625324,
+        "pixel_change_max": 2.5421149729252077e-13,
+        "max_edge_change": 0.08586615641778839
+      }
+    },
+    {
+      "sample": "13_String_1_fret_2.png",
+      "source_seconds": 80.7,
+      "predicted_pair": [
+        "index",
+        [
+          1,
+          2
+        ]
+      ],
+      "scale": 0.8620353971806941,
+      "reference": [
+        "index",
+        [
+          1,
+          2
+        ]
+      ],
+      "hamer": {
+        "readout": [
+          "thumb",
+          [
+            1,
+            2
+          ]
+        ],
+        "selected_segment_gap_mm": 46.180526185595845,
+        "pixel_change_max": 0.0,
+        "max_edge_change": 0.0
+      },
+      "original": {
+        "readout": [
+          "index",
+          [
+            1,
+            2
+          ]
+        ],
+        "selected_segment_gap_mm": 0.13355102138202604,
+        "pixel_change_max": 53.14249932264805,
+        "max_edge_change": 0.47035784974357364
+      },
+      "scaled": {
+        "readout": [
+          "index",
+          [
+            1,
+            2
+          ]
+        ],
+        "selected_segment_gap_mm": 6.347402244466857,
+        "pixel_change_max": 4.547473508864641e-13,
+        "max_edge_change": 0.13796460281932454
+      }
+    }
+  ]
+}
