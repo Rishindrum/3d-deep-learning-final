@@ -1,4 +1,4 @@
-"""PyTorch single-note contact refinement. No evaluation files are inputs."""
+"""Refine a HaMeR mesh for an inferred single note or supplied chord contacts."""
 
 import argparse
 import json
@@ -133,7 +133,7 @@ MESH_SETTINGS = {
 }
 
 
-def finger_region(vertices, faces, tip_ids, selected):
+def finger_regions(vertices, faces, tip_ids, selected):
     """Surface distances prevent the deformation jumping to adjacent fingers."""
     edges = np.vstack([faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]])
     i, j = np.unique(np.sort(edges, axis=1), axis=0).T
@@ -143,10 +143,13 @@ def finger_region(vertices, faces, tip_ids, selected):
     graph = csr_matrix((lengths, (i, j)), shape=(len(vertices), len(vertices)))
     distances = dijkstra(graph, directed=False, indices=tip_ids)
     geo = distances[selected]
-    active = (geo < MESH_SETTINGS["support_mm"]) & (distances.argmin(0) == selected)
-    pad = active & (geo <= MESH_SETTINGS["pad_mm"])
+    regions = (geo < MESH_SETTINGS["support_mm"]) & (
+        distances.argmin(0) == np.asarray(selected)[:, None]
+    )
+    pads = regions & (geo <= MESH_SETTINGS["pad_mm"])
+    active = regions.any(axis=0)
     touching = active[i] | active[j]
-    return active, pad, i[touching], j[touching]
+    return regions, pads, i[touching], j[touching]
 
 
 def contour_targets(image, uv, faces, active, pad):
@@ -190,8 +193,8 @@ def contour_targets(image, uv, faces, active, pad):
     return ids[keep], tensor(outward[keep]), tensor(offsets)
 
 
-def refine_mesh(hand, camera, surface, segment, proposal, image):
-    """Fit the selected digit, holding its base and the other digits fixed.
+def refine_mesh(hand, camera, surface, contacts, image):
+    """Fit the supplied contacts jointly, with shared mesh regularization.
 
     The distal pad approaches the chosen string from the camera-facing side.
     This local tangent approximation is separate from physical board collision.
@@ -200,31 +203,36 @@ def refine_mesh(hand, camera, surface, segment, proposal, image):
     xyz = np.asarray(hand["vertices_mm"], dtype=float)
     faces = np.asarray(hand["faces"], dtype=int)
     tips = hand["fingertips"]
-    name = proposal["selected_contact"]["finger"]
     ids = [t["vertex_index"] for t in tips.values()]
-    tip = tips[name]["vertex_index"]
+    tip = [tips[name]["vertex_index"] for name in contacts]
     if not np.allclose(xyz[ids], [t["point_mm"] for t in tips.values()], atol=1e-5):
         raise ValueError("Fingertip and mesh coordinates disagree")
-    active, pad, i, j = finger_region(xyz, faces, ids, ids.index(tip))
-    a, b = segment
+    regions, pads, i, j = finger_regions(xyz, faces, ids, [ids.index(idx) for idx in tip])
+    active = regions.any(axis=0)
+    a, b = np.asarray(list(contacts.values())).transpose(1, 0, 2)
     normal = surface[1]
-    along = (b-a) / np.linalg.norm(b-a)
-    if abs(along @ normal) > 1e-5:
+    lengths_mm = np.linalg.norm(b-a, axis=1)
+    along = (b-a) / lengths_mm[:, None]
+    if np.any(np.abs(along @ normal) > 1e-5):
         raise ValueError("String segment must lie in the registered string plane")
     # Express local motion in a string-aligned orthonormal basis. The normal
     # component has a lower bound on the pad, even when another vertex sticks
     # out beyond the nominal MANO fingertip.
-    basis = np.stack([along, np.cross(normal, along), normal])
-    lower = np.full((active.sum(), 3), -np.inf)
-    lower[pad[active], 2] = (a-xyz[pad]) @ normal
+    bases = np.stack([along, np.cross(normal, along), np.broadcast_to(normal, along.shape)], axis=1)
+    basis = bases[regions[:, active].argmax(axis=0)]
+    lower = np.full_like(xyz, -np.inf)
+    for start, pad in zip(a, pads):
+        lower[pad, 2] = (start-xyz[pad]) @ normal
+    lower = lower[active]
     base = tensor(xyz)
-    target = tensor(tips[name]["hamer_target_pixel"])
+    target = tensor([tips[name]["hamer_target_pixel"] for name in contacts])
     baseline_uv = project(base, camera)
     original_uv = baseline_uv[active]
-    contour = contour_targets(image, baseline_uv.numpy(), faces, active, pad)
+    contours = [contour_targets(image, baseline_uv.numpy(), faces, region, pad)
+                for region, pad in zip(regions, pads)]
 
-    def edge_error(vertices):
-        idx, direction_uv, offset_px = contour
+    def edge_error(vertices, samples):
+        idx, direction_uv, offset_px = samples
         change = project(vertices[idx], camera) - baseline_uv[idx]
         return (change * direction_uv).sum(1) - offset_px
 
@@ -235,23 +243,27 @@ def refine_mesh(hand, camera, surface, segment, proposal, image):
     degree = torch.bincount(src, minlength=len(xyz))[active, None]
     local_basis = tensor(basis)
     seg_start, direction = tensor(a), tensor(along)
-    length = float(np.linalg.norm(b-a))
+    segment_lengths = tensor(lengths_mm)
+
+    def world_shift(variables):
+        return (variables.reshape(-1, 1, 3) @ local_basis).reshape(-1, 3)
 
     def objective(flat):
         variables = tensor(flat).requires_grad_()
         shift = torch.zeros_like(base)
-        shift[active] = variables.reshape(-1, 3) @ local_basis
+        shift[active] = world_shift(variables)
         updated = base + shift
         uv = project(updated[active], camera)
         offset = updated[tip]-seg_start
-        nearest = (offset @ direction).clamp(0., length) * direction
+        along_segment = (offset * direction).sum(1).clamp_min(0.)
+        nearest = torch.minimum(along_segment, segment_lengths)[:, None] * direction
         edge_change = shift[i]-shift[j]
         strain = (edges + edge_change).norm(dim=1)/lengths - 1
         sums = torch.zeros_like(base).index_add_(0, src, shift[dst])
         laplacian = shift[active]-sums[active]/degree
         cost = (
-            ((offset-nearest)/cfg["string_mm"]).square().sum()
-            + ((project(updated[tip], camera)-target)/SCALES["image_px"]).square().sum()
+            ((offset-nearest)/cfg["string_mm"]).square().sum(1).mean()
+            + ((project(updated[tip], camera)-target)/SCALES["image_px"]).square().sum(1).mean()
             + ((uv-original_uv)/cfg["projection_px"]).square().sum(1).mean()
             + (shift[active]/SCALES["displacement_mm"]).square().sum(1).mean()
             + (strain/cfg["edge_strain"]).square().mean()
@@ -261,10 +273,10 @@ def refine_mesh(hand, camera, surface, segment, proposal, image):
             + (edge_change.norm(dim=1)/lengths/cfg["edge_direction_change"]).square().mean()
             + (laplacian/cfg["laplacian_mm"]).square().sum(1).mean()
         )
-        if contour is not None:
+        for contour in (samples for samples in contours if samples is not None):
             # Pseudo-Huber limits the influence of a stray string or fret edge.
-            residual = edge_error(updated)/cfg["contour_px"]
-            cost = cost + (8*(torch.sqrt(1+(residual/2).square())-1)).mean()
+            residual = edge_error(updated, contour)/cfg["contour_px"]
+            cost = cost + (8*(torch.sqrt(1+(residual/2).square())-1)).mean()/len(contacts)
         cost.backward()
         return cost.item(), variables.grad.numpy()
 
@@ -274,55 +286,90 @@ def refine_mesh(hand, camera, surface, segment, proposal, image):
     if not result.success:
         raise RuntimeError(f"Mesh optimization failed: {result.message}")
     fitted = xyz.copy()
-    fitted[active] += result.x.reshape(-1, 3) @ basis
+    fitted[active] += world_shift(tensor(result.x)).numpy()
     if not np.isfinite(fitted).all() or (fitted[:, 2] <= 0).any():
         raise ValueError("Invalid refined hand coordinates")
     uv_shift = project(tensor(fitted[active]), camera)-original_uv
     strain = np.linalg.norm(fitted[i]-fitted[j], axis=1)/lengths.numpy()-1
     stats = dict(iterations=result.nit, energy=result.fun, active_vertices=int(active.sum()),
-                 active_indices=np.flatnonzero(active).tolist(), pad_indices=np.flatnonzero(pad).tolist(),
-                 pad_vertices=int(pad.sum()), min_pad_offset_before_mm=float(((xyz[pad]-a)@normal).min()),
-                 min_pad_offset_after_mm=float(((fitted[pad]-a)@normal).min()),
+                 active_indices=np.flatnonzero(active).tolist(),
                  active_projection_rms_shift_px=float(uv_shift.square().sum(1).mean().sqrt()),
                  rms_edge_strain=float(np.sqrt(np.mean(strain**2))),
                  max_abs_edge_strain=float(np.abs(strain).max()))
-    stats["contour_samples"] = 0 if contour is None else len(contour[0])
-    if contour is not None:
-        stats["contour_rms_before_px"] = float(edge_error(base).square().mean().sqrt())
-        stats["contour_rms_after_px"] = float(edge_error(tensor(fitted)).square().mean().sqrt())
+    by_finger = {}
+    for name, start, region, pad, contour in zip(contacts, a, regions, pads, contours):
+        details = dict(active_indices=np.flatnonzero(region).tolist(), pad_indices=np.flatnonzero(pad).tolist(),
+                       pad_vertices=int(pad.sum()),
+                       min_pad_offset_before_mm=float(((xyz[pad]-start)@normal).min()),
+                       min_pad_offset_after_mm=float(((fitted[pad]-start)@normal).min()),
+                       contour_samples=0 if contour is None else len(contour[0]))
+        if contour is not None:
+            details["contour_rms_before_px"] = float(edge_error(base, contour).square().mean().sqrt())
+            details["contour_rms_after_px"] = float(edge_error(tensor(fitted), contour).square().mean().sqrt())
+        by_finger[name] = details
+    stats["fingers"] = by_finger
+    if len(contacts) == 1:
+        stats.update(next(iter(by_finger.values())))
     return fitted, stats
 
 
-def refine(hand, board, camera, image=None):
+def refine(hand, board, camera, image=None, *, contacts=None):
+    """Fit supplied finger/string/fret hypotheses, or search for one by default."""
     candidates = segments(board)
-    # Single-note fretting with the four fingers. The thumb supports the neck.
+    surface = plane(board)
     tips = {k: t for k, t in hand["fingertips"].items() if k != "thumb"}
-    if not tips:
-        raise ValueError("No candidate fretting fingers")
-    result = solve(tips, candidates, camera, plane(board))
+    proposal = None
+    if contacts is None:
+        if not tips:
+            raise ValueError("No candidate fretting fingers")
+        proposal = solve(tips, candidates, camera, surface)
+        contacts = [proposal["selected_contact"]]
+
+    selected = {}
+    for contact in contacts:
+        name = contact["finger"]
+        key = contact["string"], contact["fret"]
+        if name not in tips or name in selected:
+            raise ValueError(f"Invalid or duplicate fretting finger: {name}")
+        if any(type(value) is not int for value in key) or key not in candidates:
+            raise ValueError(f"Contact outside registered grid: {key}")
+        selected[name] = key
+    if not selected:
+        raise ValueError("Supply at least one contact for constrained refinement")
+
+    fitted, stats = refine_mesh(hand, camera, surface,
+                                {name: candidates[key] for name, key in selected.items()}, image)
     output = {k: deepcopy(hand[k]) for k in ("sample_id", "coordinate_system",
                                               "pixel_coordinates", "fingertips")}
-    choice = result["selected_contact"]
-    tip = output["fingertips"][choice["finger"]]
-    segment = candidates[choice["string"], choice["fret"]]
-    surface = plane(board)
-    fitted, stats = refine_mesh(hand, camera, surface, segment, result, image)
-    point = fitted[tip["vertex_index"]]
-    uv = project(tensor(point), camera).numpy()
-    signed = float((point-surface[0]) @ surface[1])
-    after = dict(point_mm=point.tolist(), projected_pixel=uv.tolist(), signed_string_plane_mm=signed,
-                 image_px=float(np.linalg.norm(uv-tip["hamer_target_pixel"])),
-                 displacement_mm=float(np.linalg.norm(point-tip["point_mm"])),
-                 contact_mm=read_contact(point, {(choice["string"], choice["fret"]): segment})["distance_mm"])
-    tip.update(point_mm=point.tolist(), projected_pixel=uv.tolist(),
-               signed_distance_to_flat_string_plane_mm=signed)
-    output.update(selected_contact=choice, hypothesis_count=result["hypothesis_count"],
-                  before=result["before"], after=after, proposal_energy=result["energy"],
-                  settings={**SETTINGS, "mesh": MESH_SETTINGS}, mesh_diagnostics=stats,
-                  representation="mesh", vertices_mm=fitted.tolist(), faces=hand["faces"],
-                  mesh_indexing=hand["mesh_indexing"],
-                  board_collision="disabled: unverified clearance and board surface",
-                  pose_contact=read_contact(point, candidates))
+    details = {}
+    for name, key in selected.items():
+        tip = output["fingertips"][name]
+        original = vector(tip["point_mm"])
+        point = fitted[tip["vertex_index"]]
+        uv = project(tensor(point), camera).numpy()
+        signed = float((point-surface[0]) @ surface[1])
+        target = {key: candidates[key]}
+        before = dict(point_mm=original.tolist(),
+                      contact_mm=read_contact(original, target)["distance_mm"])
+        after = dict(point_mm=point.tolist(), projected_pixel=uv.tolist(),
+                     signed_string_plane_mm=signed,
+                     image_px=float(np.linalg.norm(uv-tip["hamer_target_pixel"])),
+                     displacement_mm=float(np.linalg.norm(point-original)),
+                     contact_mm=read_contact(point, target)["distance_mm"])
+        tip.update(point_mm=point.tolist(), projected_pixel=uv.tolist(),
+                   signed_distance_to_flat_string_plane_mm=signed)
+        details[name] = dict(before=before, after=after, pose_contact=read_contact(point, candidates))
+
+    output.update(selected_contacts=contacts, contact_source="inferred" if proposal else "supplied",
+                  contact_diagnostics=details, settings={**SETTINGS, "mesh": MESH_SETTINGS},
+                  mesh_diagnostics=stats, representation="mesh", vertices_mm=fitted.tolist(),
+                  faces=hand["faces"], mesh_indexing=hand["mesh_indexing"],
+                  board_collision="disabled: unverified clearance and board surface")
+    if len(selected) == 1:
+        output.update(selected_contact=contacts[0], **next(iter(details.values())))
+    if proposal:
+        output.update(before=proposal["before"], hypothesis_count=proposal["hypothesis_count"],
+                      proposal_energy=proposal["energy"])
     return output
 
 
@@ -333,16 +380,20 @@ def write_comparison(folder, hand, refined, board, camera):
                     uv=project(tensor(points), camera).numpy().round(3).tolist())
 
     grid = board["fret_wire_points_mm"]
-    name = refined["selected_contact"]["finger"]
     image = Path("data/guitar/frames") / hand["sample_id"]
-    data = dict(sample=hand["sample_id"], choice=refined["selected_contact"],
-                vertex=hand["fingertips"][name]["vertex_index"], faces=hand["faces"],
+    grid_segments = segments(board)
+    contacts = []
+    for choice in refined["selected_contacts"]:
+        name = choice["finger"]
+        contacts.append(dict(choice=choice, vertex=hand["fingertips"][name]["vertex_index"],
+                             stats=refined["mesh_diagnostics"]["fingers"][name],
+                             readings=[read_contact(vector(pose["fingertips"][name]["point_mm"]), grid_segments)
+                                       for pose in (hand, refined)]))
+    data = dict(sample=hand["sample_id"], contacts=contacts, faces=hand["faces"],
                 normal=plane(board)[1].tolist(), image=quote(Path(os.path.relpath(image, folder)).as_posix()),
                 grid=coordinates([p["point_mm"] for p in grid]),
-                keys=[[p["string"], p["fret"]] for p in grid], stats=refined["mesh_diagnostics"],
-                baseline=coordinates(hand["vertices_mm"]), refined=coordinates(refined["vertices_mm"]),
-                readings=[read_contact(vector(pose["fingertips"][name]["point_mm"]), segments(board))
-                          for pose in (hand, refined)])
+                keys=[[p["string"], p["fret"]] for p in grid],
+                baseline=coordinates(hand["vertices_mm"]), refined=coordinates(refined["vertices_mm"]))
     template = Path(__file__).with_name("mesh_comparison.html").read_text(encoding="utf-8")
     payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
     (folder/"comparison.html").write_text(template.replace("__MESH_DATA__", payload), encoding="utf-8")
@@ -351,8 +402,19 @@ def write_comparison(folder, hand, refined, board, camera):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("controlled", "refine"))
-    parser.add_argument("samples", type=Path, nargs="*", help="Single-note HaMeR directories")
+    parser.add_argument("samples", type=Path, nargs="*", help="HaMeR directories")
+    parser.add_argument("--contact", action="append", nargs=3, metavar=("FINGER", "STRING", "FRET"),
+                        help="Supply a contact hypothesis. Repeat for several fingers.")
     args = parser.parse_args()
+    contacts = None
+    if args.contact:
+        if args.command != "refine" or len(args.samples) != 1:
+            parser.error("--contact requires refine and exactly one sample directory")
+        try:
+            contacts = [dict(finger=name, string=int(string), fret=int(fret))
+                        for name, string, fret in args.contact]
+        except ValueError:
+            parser.error("--contact expects integer string and fret numbers")
     camera = read_json(HAMER/"camera.json")
     if args.command == "controlled":
         report = controlled(camera)
@@ -367,10 +429,10 @@ def main():
         image = cv2.imread(str(Path("data/guitar/frames")/hand["sample_id"]), cv2.IMREAD_GRAYSCALE)
         if image is None or image.shape != (camera["image_height_px"], camera["image_width_px"]):
             raise ValueError("Expected original frame at the calibrated resolution")
-        output = refine(hand, board, camera, image)
+        output = refine(hand, board, camera, image, contacts=contacts)
         save_json(folder/"refined_hand.json", output)
         write_comparison(folder, hand, output, board, camera)
-        print(output["sample_id"], output["selected_contact"], output["pose_contact"])
+        print(output["sample_id"], output["selected_contacts"])
         print("Mesh comparison:", folder/"comparison.html")
 
 

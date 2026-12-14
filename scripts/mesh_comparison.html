@@ -26,6 +26,7 @@ dt{font-size:13px;color:#476064}dd{font-size:clamp(17px,1.5vw,22px);font-weight:
 <nav>
 <div class="controls" id="modes"><button id="side">Side view</button><button id="orbit">3D view</button><button id="photo">Photo</button></div>
 <div class="controls">
+<label id="finger-label" hidden>Finger <select id="finger"></select></label>
 <label><input id="full" type="checkbox"> Full hand</label>
 <label><input id="wire" type="checkbox" checked> Mesh edges</label>
 <label><input id="show" type="checkbox" checked> Hand surface</label>
@@ -45,32 +46,41 @@ const minus=(a,b)=>a.map((x,i)=>x-b[i]), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0
 const unit=a=>a.map(x=>x/Math.hypot(...a));
 const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
 const ids=new Map(d.keys.map((key,i)=>[key.join(),i])), at=(s,f)=>ids.get([s,f].join());
-const {finger,string,fret}=d.choice, i=d.vertex;
-const a=d.grid.xyz[at(string,fret-1)],b=d.grid.xyz[at(string,fret)];
-const U=unit(minus(a,b)), N=d.normal, V=cross(N,U);
-const anchor=d.baseline.xyz[i], origin=anchor.map((x,j)=>x-N[j]*dot(minus(anchor,a),N));
-const delta=Math.hypot(...minus(d.refined.xyz[i],anchor));
-const shift=Math.hypot(...minus(d.baseline.uv[i],d.refined.uv[i]));
-const active=new Set(d.stats.active_indices);
+const N=d.normal;
+let fret, i, a, U, V, origin, active, readings, stats;
 const photo=new Image(), poses=[d.baseline,d.refined], panels=[...document.querySelectorAll('article')];
 const fmt=x=>x.toFixed(2), colors=[[79,191,240],[80,217,168]];
 $('sample').textContent=d.sample;
-$('title').textContent=finger[0].toUpperCase()+finger.slice(1)+' finger refinement';
-$('motion').textContent='The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo. The optimizer adjusted '+active.size+' of '+d.baseline.xyz.length+' vertices and held the rest fixed.';
-const channels=panels.map((panel,k)=>{
-  const pose=poses[k], read=d.readings[k], plane=dot(minus(pose.xyz[i],a),N);
+const channels=panels.map(panel=>panel.querySelector('canvas').getContext('2d'));
+function selectFinger(contact) {
+  const {finger,string}=contact.choice;
+  ({fret}=contact.choice);
+  ({vertex:i,readings,stats}=contact);
+  a=d.grid.xyz[at(string,fret-1)];
+  U=unit(minus(a,d.grid.xyz[at(string,fret)])); V=cross(N,U);
+  const anchor=d.baseline.xyz[i];
+  origin=anchor.map((x,j)=>x-N[j]*dot(minus(anchor,a),N));
+  const delta=Math.hypot(...minus(d.refined.xyz[i],anchor));
+  const shift=Math.hypot(...minus(d.baseline.uv[i],d.refined.uv[i]));
+  active=new Set(stats.active_indices);
+  $('title').textContent=finger[0].toUpperCase()+finger.slice(1)+' finger refinement';
+  $('motion').textContent='The fingertip moved '+fmt(delta)+' mm in 3D and '+fmt(shift)+' px in the photo.';
+  panels.forEach((panel,k)=>{
+  const pose=poses[k], read=readings[k], plane=dot(minus(pose.xyz[i],a),N);
   panel.querySelector('span').textContent='String '+read.string+' · fret '+read.fret;
   const metrics=[['Gap to string',fmt(read.distance_mm)+' mm'],['Plane offset',(plane>=0?'+':'')+fmt(plane)+' mm'],
-                 ['Deepest pad offset',fmt(k?(Math.abs(d.stats.min_pad_offset_after_mm)<1e-8?0:d.stats.min_pad_offset_after_mm):d.stats.min_pad_offset_before_mm)+' mm']];
+                 ['Deepest pad offset',fmt(k?(Math.abs(stats.min_pad_offset_after_mm)<1e-8?0:stats.min_pad_offset_after_mm):stats.min_pad_offset_before_mm)+' mm']];
+  const list=panel.querySelector('dl');
+  list.replaceChildren();
   for(const [label,value] of metrics) {
     const box=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
-    dt.textContent=label; dd.textContent=value;box.append(dt,dd);panel.querySelector('dl').append(box);
+    dt.textContent=label; dd.textContent=value;box.append(dt,dd);list.append(box);
   }
-  return panel.querySelector('canvas').getContext('2d');
-});
+  });
+}
 let mode='side',yaw=Math.PI/2,pitch=0,drag;
 function render(ctx,k) {
-  const pose=poses[k], read=d.readings[k], full=$('full').checked, rgb=colors[k];
+  const pose=poses[k], read=readings[k], full=$('full').checked, rgb=colors[k];
   const W=ctx.canvas.width,H=ctx.canvas.height, isPhoto=mode==='photo';
   ctx.fillStyle='#102933';ctx.fillRect(0,0,W,H);
   const scale=full ? 3.6 : (mode==='side' ? 9.65 : 7.6);
@@ -155,9 +165,9 @@ function draw() {
   for(const button of $('modes').children)button.setAttribute('aria-pressed',String(button.id===mode));
   $('instruction').textContent=mode==='photo'?'Both meshes use the same camera and crop. Hide the hand surface to check the original photo.':
     'Drag either view to rotate both hands together. The white dot is the fingertip. The dashed line shows its offset from the string plane. The six strings span the neck. The grid stays visible through the mesh.';
-  if(mode==='photo' && d.stats.contour_samples){
-    $('instruction').textContent+=' The fit used '+d.stats.contour_samples+' image edges. RMS offset to these edges changed from '
-      +fmt(d.stats.contour_rms_before_px)+' to '+fmt(d.stats.contour_rms_after_px)+' px.';
+  if(mode==='photo' && stats.contour_samples){
+    $('instruction').textContent+=' The fit used '+stats.contour_samples+' image edges. RMS offset to these edges changed from '
+      +fmt(stats.contour_rms_before_px)+' to '+fmt(stats.contour_rms_after_px)+' px.';
   }
   channels.forEach(render);
 }
@@ -176,6 +186,12 @@ for(const {canvas} of channels){
   };
   canvas.onlostpointercapture=()=>{drag=null};
 }
+for(const [index,contact] of d.contacts.entries()){
+  $('finger').add(new Option(contact.choice.finger,index));
+}
+$('finger-label').hidden=d.contacts.length<2;
+$('finger').onchange=()=>{selectFinger(d.contacts[$('finger').value]);draw();};
+selectFinger(d.contacts[0]);
 photo.onload=draw;photo.src=d.image;draw();
 </script>
 </html>
