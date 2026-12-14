@@ -1,4 +1,4 @@
-"""Inspect coarse HaMeR predictions or evaluate saved single-note pairs."""
+"""Inspect coarse HaMeR predictions or evaluate saved note and chord pairs."""
 
 import argparse
 import json
@@ -69,13 +69,55 @@ def compare(reference, baseline, refined, board, camera):
     contact_ok, pixel_ok = validate_reference(reference, candidates, camera)
     result = dict(sample_id=sample, finger=finger, contact_eligible=contact_ok,
                   pixel_eligible=pixel_ok, contact_status=reference["contact_status"],
-                  pixel_status=reference["pixel_status"], optimizer_choice=refined["selected_contact"])
+                  pixel_status=reference["pixel_status"], optimizer_choice=refined.get("selected_contact"))
     for name, pose in zip(POSES, (baseline, refined)):
         tip = pose["fingertips"][finger]
         if tip["vertex_index"] != baseline["fingertips"][finger]["vertex_index"]:
             raise ValueError(f"Fingertip index mismatch for {sample}")
         result[name] = measure(vector(tip["point_mm"]), candidates, plane(board), camera, reference)
     return result
+
+
+def compare_chord(reference, baseline, refined, board, camera):
+    rows = {}
+    for contact in reference["contacts"]:
+        finger = contact["finger"]
+        if finger in rows or finger not in baseline["fingertips"]:
+            raise ValueError(f"Invalid or duplicate reference finger for {reference['sample_id']}: {finger}")
+        label = dict(contact, sample_id=reference["sample_id"])
+        rows[finger] = compare(label, baseline, refined, board, camera)
+    if not rows:
+        raise ValueError(f"No labeled chord fingers for {reference['sample_id']}")
+    eligible = reference.get("contacts_complete") is True and all(
+        row["contact_eligible"] for row in rows.values()
+    )
+    return dict(sample_id=reference["sample_id"], fingers=rows,
+                contact_source=refined.get("contact_source"),
+                optimizer_choices=refined.get("selected_contacts", []),
+                chord_eligible=eligible,
+                exact_match={name: all(row[name]["exact_match"] for row in rows.values())
+                             if eligible else None for name in POSES})
+
+
+def summarize_chords(rows):
+    paired = [row for row in rows if "fingers" in row]
+    eligible = [row for row in paired if row["chord_eligible"]]
+    fingers = [finger for row in paired for finger in row["fingers"].values()]
+    contacts = [row for row in fingers if row["contact_eligible"]]
+    marked = [row for row in fingers if row["pixel_eligible"]]
+    summary = dict(references=len(rows), paired=len(paired), chord_n=len(eligible),
+                   contact_n=len(contacts), pixel_n=len(marked),
+                   exclusions={row["sample_id"]: row.get("reason", "Incomplete or uncertain chord labels")
+                               for row in rows if not row.get("chord_eligible")})
+    for name in POSES:
+        summary[name] = dict(
+            contact_accuracy=sum(row[name]["exact_match"] for row in contacts)/len(contacts)
+            if contacts else None,
+            exact_chord_accuracy=sum(row["exact_match"][name] for row in eligible)/len(eligible)
+            if eligible else None,
+            median_error_px=median(row[name]["mark_distance_px"] for row in marked) if marked else None,
+        )
+    return summary
 
 
 def summarize(rows):
@@ -163,18 +205,28 @@ def evaluate(folder, camera):
     source = HAMER/folder.name
     paths = [source/f for f in ("baseline_hand.json", "refined_hand.json", "fretboard.json")]
     missing = [p.name for p in paths+[FRAMES/sample] if not p.is_file()]
+    chord = "contacts" in ref
     if missing:
-        return dict(sample_id=sample, reason="Pending: " + ", ".join(missing))
-    if not ref["finger"]:
+        row = dict(sample_id=sample, reason="Pending: " + ", ".join(missing))
+        if chord:
+            row["chord_eligible"] = False
+        return row
+    if not chord and not ref["finger"]:
         return dict(sample_id=sample, reason="Unknown finger")
     baseline, refined, board = map(read_json, paths)
-    row = compare(ref, baseline, refined, board, camera)
     image = cv2.imread(str(FRAMES/sample))
     if image is None:
         raise ValueError(f"Could not decode {sample}")
-    paired = overlay(image, ref, row, board, camera)
-    if not cv2.imwrite(str(folder/"paired.png"), paired):
-        raise OSError("Could not write paired overlay")
+    if chord:
+        row = compare_chord(ref, baseline, refined, board, camera)
+        overlays = [(folder/f"paired_{label['finger']}.png", label, row["fingers"][label["finger"]])
+                    for label in ref["contacts"]]
+    else:
+        row = compare(ref, baseline, refined, board, camera)
+        overlays = [(folder/"paired.png", ref, row)]
+    for path, label, finger_row in overlays:
+        if not cv2.imwrite(str(path), overlay(image, label, finger_row, board, camera)):
+            raise OSError(f"Could not write {path}")
     save_json(folder/"metrics.json", row)
     return row
 
@@ -313,7 +365,10 @@ def main():
     rows = [evaluate(p.parent, camera) for p in sorted(EVALUATION.glob("*/reference.json"))]
     if not rows:
         raise ValueError("No reference files")
-    summary = summarize(rows)
+    summary = summarize([row for row in rows if "chord_eligible" not in row])
+    chords = [row for row in rows if "chord_eligible" in row]
+    if chords:
+        summary["chords"] = summarize_chords(chords)
     save_json(EVALUATION/"summary.json", summary)
     print(summary)
 

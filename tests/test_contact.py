@@ -12,7 +12,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from contact_geometry import HAMER, check_frame, plane, read_contact, read_json, segments
-from evaluate_contact import compare, pixels, summarize
+from evaluate_contact import compare, compare_chord, pixels, summarize, summarize_chords
 from refine_contact import controlled, project, refine, solve, tensor, write_comparison
 
 
@@ -146,6 +146,64 @@ class ContactTest(unittest.TestCase):
         refined["fingertips"]["index"]["vertex_index"] += 1
         with self.assertRaises(ValueError):
             compare(ref, baseline, refined, self.board, self.camera)
+
+    def test_joint_mesh_refinement_on_chord_frame(self):
+        folder = HAMER / "02_C1"
+        hand = read_json(folder / "baseline_hand.json")
+        board = read_json(folder / "fretboard.json")
+        grid = segments(board)
+        # Smoke-test hypotheses from the baseline, with no held-out labels.
+        contacts = []
+        for finger in ("index", "middle", "ring"):
+            nearest = read_contact(np.asarray(hand["fingertips"][finger]["point_mm"]), grid)
+            contacts.append(dict(finger=finger, string=nearest["string"], fret=nearest["fret"]))
+        image = cv2.imread("data/guitar/frames/" + hand["sample_id"], cv2.IMREAD_GRAYSCALE)
+        result = refine(hand, board, self.camera, image, contacts=contacts)
+        self.assertEqual(result["selected_contacts"], contacts)
+        self.assertEqual(result["contact_source"], "supplied")
+        self.assertEqual(result["faces"], hand["faces"])
+        before = np.asarray(hand["vertices_mm"])
+        after = np.asarray(result["vertices_mm"])
+        origin, normal = plane(board)
+        active = set()
+        for name, details in result["contact_diagnostics"].items():
+            self.assertLess(details["after"]["contact_mm"], details["before"]["contact_mm"])
+            stats = result["mesh_diagnostics"]["fingers"][name]
+            self.assertFalse(active.intersection(stats["active_indices"]))
+            active.update(stats["active_indices"])
+            self.assertGreaterEqual(((after[stats["pad_indices"]]-origin) @ normal).min(), -1e-6)
+        fixed = sorted(set(range(len(before))) - active)
+        np.testing.assert_array_equal(before[fixed], after[fixed])
+        for name, tip in result["fingertips"].items():
+            np.testing.assert_allclose(tip["point_mm"], after[tip["vertex_index"]])
+            if name not in result["contact_diagnostics"]:
+                self.assertEqual(tip, hand["fingertips"][name])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            refine(hand, board, self.camera, contacts=[contacts[0], contacts[0]])
+
+    def test_chord_metrics_use_nearest_segments_and_complete_labels(self):
+        grid = segments(self.board)
+        baseline, refined = deepcopy(self.hand), deepcopy(self.hand)
+        contacts = [
+            dict(finger=finger, string=string, fret=1, contact_status="verified",
+                 pixel_status="unavailable")
+            for finger, string in (("index", 1), ("middle", 2))
+        ]
+        for contact in contacts:
+            finger, string = contact["finger"], contact["string"]
+            baseline["fingertips"][finger]["point_mm"] = np.mean(grid[string, 1], axis=0)
+        refined["fingertips"]["index"]["point_mm"] = np.mean(grid[1, 1], axis=0)
+        refined["fingertips"]["middle"]["point_mm"] = np.mean(grid[3, 1], axis=0)
+        refined["selected_contacts"] = contacts
+        ref = dict(sample_id=self.hand["sample_id"], contacts=contacts, contacts_complete=True)
+        row = compare_chord(ref, baseline, refined, self.board, self.camera)
+        report = summarize_chords([row])
+        self.assertEqual(report["contact_n"], 2)
+        self.assertEqual(report["chord_n"], 1)
+        self.assertEqual(report["refined"]["contact_accuracy"], .5)
+        self.assertEqual(row["exact_match"], dict(baseline=True, refined=False))
+        ref["contacts_complete"] = False
+        self.assertIsNone(compare_chord(ref, baseline, refined, self.board, self.camera)["exact_match"]["refined"])
 
 
 if __name__ == "__main__":

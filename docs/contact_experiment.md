@@ -83,7 +83,19 @@ python scripts/refine_contact.py refine outputs/hamer/11_String_1_fret_1
 python scripts/evaluate_contact.py
 ```
 
-Multiple directories can follow `refine`. Directory names only determine input and output paths and validate sample IDs. The solver does not parse contact cues from filenames. Keep chord and empty-neck frames outside this single-contact experiment.
+Multiple directories can follow `refine` in the single-contact experiment. Directory names determine paths and sample IDs. The solver does not parse contacts from filenames.
+
+### Fit a supplied chord hypothesis
+
+Repeat `--contact FINGER STRING FRET` for each selected finger. These example targets are illustrative hypotheses, not labels:
+
+```sh
+python scripts/refine_contact.py refine outputs/hamer/02_C1 --contact index 2 1 --contact middle 4 2 --contact ring 5 3
+```
+
+The Python entry point is `refine(hand, board, camera, image, contacts=contacts)`, where `contacts` is a list of objects with `finger`, `string`, and `fret`. Each non-thumb finger can appear once. The fit runs on a single mesh with one objective, including each target, each fingertip's reprojection and pad bound, and shared mesh penalties. It exports `selected_contacts`, `contact_source`, per-finger `contact_diagnostics`, and `mesh_diagnostics.fingers`. The viewer's finger selector shows diagnostics for each contact on the same fitted hand. The single-note command and legacy singular fields remain available for single-contact results.
+
+This API fits a supplied hypothesis. Press confidence, deciding which contacts to enforce, and fitting the free-motion hypothesis are separate work. Barre chords would need more than one contact location on a finger. Real-frame pad bounds still use the estimated string plane without a physical collision surface.
 
 ## Teammate 3 · Evaluation
 
@@ -98,3 +110,9 @@ For a fresh reference, inspect the original PNG without the overlay or predictio
 - Keep labels out of candidate selection and tuning. The supplied draft marks are visual estimates from the original images. The pilot needs an independent review before use in a scored comparison.
 
 The evaluator writes paired overlays and [per-frame metrics](../outputs/evaluation/01_Pilot_index/metrics.json) for complete pairs and lists exclusions in the summary. An empty denominator gives null. A **synthetic failure case** in [the tests](../tests/test_contact.py) puts the refined fingertip exactly on the wrong string. It has zero plane error and still counts as a regression. No verified real-frame miss is available yet.
+
+### Score a chord frame
+
+Save `outputs/evaluation/<frame-stem>/reference.json` with the original PNG's `sample_id`, `pixel_coordinates` set to `original_distorted`, and a `contacts` list. Each entry uses the single-note fields `finger`, `string`, `fret`, `contact_status`, `pixel_status`, and optional `fingertip_pixel`. Set `contacts_complete` to true only when all fretting fingers in the photo are accounted for. Keep these labels out of optimizer inputs, including the CLI contact arguments when measuring accuracy.
+
+Run `python scripts/evaluate_contact.py` after saving the paired meshes. It reports each labeled finger's nearest string and fret by the same rule on both meshes and writes one paired overlay per labeled finger. The chord summary includes per-contact agreement, verified pixel error, and exact agreement on all labeled fingers when the chord label is complete and all contacts are scorable. These metrics are conditional on the reference fingers. Diagnosing extra or missing presses requires evaluating the predicted contact set separately once it is available. Supplied-target runs demonstrate mesh fitting and cannot establish automatic chord recovery.

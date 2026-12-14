@@ -36,6 +36,8 @@ python3 scripts/evaluate_contact.py
 python3 -m unittest discover -s tests -v
 ```
 
+For a chord frame, repeat `--contact FINGER STRING FRET` to fit multiple supplied contacts in one mesh. See the [chord commands, output fields, and evaluation format](docs/contact_experiment.md#fit-a-supplied-chord-hypothesis).
+
 On macOS run `open outputs/hamer/01_Pilot_index/comparison.html`. The optimizer uses the original PNG and registered geometry to deform the selected finger while preserving mesh topology. It writes the full mesh to `refined_hand.json` beside the baseline. The [optimizer and evaluator notes](docs/contact_experiment.md) explain the loss and results. Both poses predict string 2, fret 2. The index tip moves from 11.05 mm to 0.14 mm away from that modeled segment. The tentative pilot label cannot establish an accuracy gain.
 
 ## Inputs
