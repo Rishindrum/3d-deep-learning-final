@@ -73,14 +73,16 @@ def paired_effects(people):
     return out
 
 
-def run(data, records, output, prepare_data, independent_hands=False):
+def run(data, records, output, prepare_data, independent_hands=False, split="validation"):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     if prepare_data:
-        prepare_subset(data, records)
+        prepare_subset(data, records, split=split)
     manifest = json.loads((records / "manifest.json").read_text())
     train = manifest["splits"]["train"][:3]
-    validation = manifest["splits"]["validation"]
+    participants = manifest["splits"][split]
+    if not set(train + participants).issubset(manifest["prepared_people"]):
+        raise ValueError(f"Prepare the {split} split before evaluation")
     keys, _ = layout(data / LAYOUT)
     plane = Plane.fit(keys, Observation.read(records / "observations" / f"{train[0]}.npz"))
     centers = plane.centers
@@ -112,7 +114,7 @@ def run(data, records, output, prepare_data, independent_hands=False):
     model = fit_models(samples)
 
     people, detection = {}, {}
-    for i, p in enumerate(validation):
+    for i, p in enumerate(participants):
         clock, clean, refs = read(p)
         people[p], detection[p] = {}, {}
         for amplitude in pose.DEPTH_MM:
@@ -200,8 +202,9 @@ def run(data, records, output, prepare_data, independent_hands=False):
     result = dict(
         protocol="Real measured trajectories, simulated input errors",
         train=train,
-        validation=validation,
-        held_sealed=manifest["splits"]["test"],
+        evaluation_split=split,
+        evaluated_people=participants,
+        held_sealed=manifest["splits"]["test"] if split == "validation" else [],
         seed=pose.SEED,
         independent_hands=independent_hands,
         angle_deg=pose.TILT_DEG,
@@ -244,5 +247,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Give each validation hand independent drift.",
     )
+    parser.add_argument("--split", choices=("validation", "test"), default="validation")
     args = parser.parse_args()
-    run(args.data, args.records, args.output, args.prepare, args.independent_hands)
+    run(args.data, args.records, args.output, args.prepare, args.independent_hands, args.split)

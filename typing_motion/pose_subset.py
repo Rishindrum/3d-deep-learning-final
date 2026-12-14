@@ -1,4 +1,4 @@
-"""Prepare only the nine motion-capture records used by the pose pilot."""
+"""Prepare selected motion-capture records without downloading the full archive."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -46,7 +46,7 @@ def read_range(url, start, stop, size):
             time.sleep(1 + attempt)
 
 
-def prepare_subset(data, out):
+def prepare_subset(data, out, *, split="validation"):
     data.mkdir(exist_ok=True, parents=True)
     for folder in ("observations", "references"):
         (out / folder).mkdir(exist_ok=True, parents=True)
@@ -80,7 +80,7 @@ def prepare_subset(data, out):
         manifest = inventory(archive, logs)
         if manifest["unmatched_files"]:
             raise ValueError("Motion and log archive inventories do not match")
-        selected = manifest["splits"]["train"][:3] + manifest["splits"]["validation"]
+        selected = manifest["splits"]["train"][:3] + manifest["splits"][split]
         files = {p: archive.getinfo(manifest["motion"][p][0]) for p in selected}
         # zipfile adjusts offsets relative to the supplied tail buffer.
         boundaries = sorted(info.header_offset for info in archive.infolist())
@@ -111,6 +111,11 @@ def prepare_subset(data, out):
         dump(out / f"audit-{p}.json", audit)
         print(f"Prepared {p}", flush=True)
 
+    def prepare_missing(participant):
+        expected = (out / "observations" / f"{participant}.npz", out / "references" / f"{participant}.npz", out / f"audit-{participant}.json")
+        if not all(path.is_file() for path in expected):
+            prepare_one(participant)
+
     with ThreadPoolExecutor(max_workers=6) as pool:
-        list(pool.map(prepare_one, selected))
+        list(pool.map(prepare_missing, selected))
     dump(out / "manifest.json", manifest)
