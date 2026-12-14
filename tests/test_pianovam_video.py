@@ -3,8 +3,10 @@ from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
+import cv2
 import numpy as np
 
+from handcontact.pianovam_attribution import frame_features, hand_mask
 from handcontact.pianovam_data import BLACK, Clip, FPS
 from handcontact.pianovam_fusion import (
     EDGE,
@@ -41,6 +43,25 @@ class KeyVideoTest(unittest.TestCase):
         self.assertTrue((measurement[~BLACK, 0] >= EDGE).all())
         self.assertTrue((measurement[BLACK, 0] == 0).all())
         self.assertTrue((measurement[~BLACK, 1] > 0).all())
+
+    def test_masked_features_do_not_read_excluded_pixels(self):
+        record = dict(
+            Point_LT="100, 350", Point_RT="1820, 350", Point_RB="1820, 550", Point_LB="100, 550"
+        )
+        top, source = grid(record)
+        points = np.full((1, 2, 21, 2), np.nan, np.float32)
+        points[0, 0, :4] = [[0.3, 0.45], [0.5, 0.45], [0.3, 0.52], [0.5, 0.52]]
+        mask = hand_mask(points[0], top).astype(bool)
+        # Exclude the interpolation boundary between the mask and its surroundings.
+        interior = cv2.erode(mask.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+        clean = np.zeros((320, 960, 3), np.uint8)
+        edited = clean.copy()
+        edited[interior] = 220
+        a = frame_features(points, clean, source, top, 0)
+        b = frame_features(points, edited, source, top, 0)
+        np.testing.assert_array_equal(a[:, :9], b[:, :9])
+        np.testing.assert_array_equal(a[:, 18:], b[:, 18:])
+        self.assertTrue(np.any(a[:, 9:18] != b[:, 9:18]))
 
     def test_window_and_controls(self):
         data = np.zeros((14, 88, 9), np.uint8)

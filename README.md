@@ -11,6 +11,8 @@ The string is the contact target. The surface below it is the collision boundary
 
 ## Generalization benchmark
 
+The [research direction](docs/research_direction.md) sets out how to test whether object transitions improve 3D hand estimates. The [video attribution experiments](docs/pianovam_attribution.md) establish the key-motion controls and a strong piano event baseline. The [3D constraint audit](docs/contact_constraint_audit.md) measures the effect of correct and wrong contact evidence in simulation.
+
 See the [research sprint and agent assignments](docs/handoffs/README.md) for the typing, 3D refinement and piano experiments.
 
 The [first research milestone](docs/milestone_1_results.md) compares automatic finger and target selection with absolute pose recovery on synthetic strings, keys and buttons. The [experiment protocol](docs/research_plan.md) includes commands for generating the 3,000 examples, running the baselines and ablations, and reproducing the guitar sensitivity study.

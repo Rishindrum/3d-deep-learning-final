@@ -82,10 +82,14 @@ def combine(base, video_score, visible):
     )
 
 
-def infer(video, data, hand, vision):
+def candidate_scores(video, hand):
     f, d, k = candidates(video)
-    value = logits(hand, lambda *a: features(video, *a), f, d, k)
-    size = len(data) - 2 * STEP[-1]
+    value = (
+        features(video, f, d, k)[2]
+        if hand is None
+        else logits(hand, lambda *a: features(video, *a), f, d, k)
+    )
+    size = len(video.frames) - 2 * STEP[-1]
     base = np.full((size, 88), -np.inf)
     digit = np.full(base.shape, -1)
     t = f - video.start
@@ -93,16 +97,28 @@ def infer(video, data, hand, vision):
     best = base[t, k] == value
     # Resolve ties in candidate order, as in the landmark benchmark.
     digit[t[best][::-1], k[best][::-1]] = d[best][::-1]
+    return base, digit
+
+
+def visual_scores(data, vision, frame, key):
+    return logits(vision, lambda *x: visual_input(data, *x), frame, key)
+
+
+def infer(video, data, hand, vision, views=None):
+    base, digit = candidate_scores(video, hand)
     a, b = np.indices(base.shape)
-    score = logits(vision, lambda *x: visual_input(data, *x), a.ravel(), b.ravel()).reshape(
-        base.shape
-    )
+    score = visual_scores(data, vision, a.ravel(), b.ravel()).reshape(base.shape)
     seen = data[STEP[-1] : -STEP[-1], :, 0] >= EDGE
     scores = combine(base, score, seen)
     i, j = np.where(np.isfinite(base))
-    return {
+    result = {
         mode: peaks(video, i + video.start, digit[i, j], j, x[i, j]) for mode, x in scores.items()
     }
+    for mode, (pixels, model) in (views or {}).items():
+        logit = visual_scores(pixels, model, i, j)
+        fused = base[i, j] + 0.5 * np.clip(logit + np.log(3), -4, 4)
+        result[mode] = peaks(video, i + video.start, digit[i, j], j, fused)
+    return result
 
 
 def candidates_audit(video, data):
@@ -195,7 +211,7 @@ def export(path, rows):
                 handle.write(json.dumps(event) + "\n")
 
 
-def evaluate(videos, raw, groups, out):
+def evaluate(videos, raw, groups, out, *, views=None):
     predictions = {}
     # Each pair of held performers shares a single inner fit. Neither is in training.
     for count in (2, 1):
@@ -204,17 +220,25 @@ def evaluate(videos, raw, groups, out):
             train = {n: v for n, v in videos.items() if n not in held}
             hand = learn(training_data(train), "ordered_window")
             vision = learn(key_training(train, raw), "ordered_window")
+            controls = {
+                mode: learn(key_training(train, data), "ordered_window")
+                for mode, data in (views or {}).items()
+            }
             results = {}
             for name in sorted(held):
                 v = videos[name]
-                results[name] = infer(v, raw[name], hand, vision)
+                if views:
+                    inputs = {mode: (data[name], controls[mode]) for mode, data in views.items()}
+                    results[name] = infer(v, raw[name], hand, vision, inputs)
+                else:
+                    results[name] = infer(v, raw[name], hand, vision)
             predictions[excluded] = results
             print("Completed held folds", excluded, flush=True)
     folds = []
     for i, names in enumerate(groups):
         clips = {n: videos[n] for n in names}
         fold = dict(held=names, train=[n for n in videos if n not in clips], methods={})
-        for mode in MODES:
+        for mode in (*MODES, *(views or {})):
 
             def rows(ids, excluded):
                 return {
@@ -242,7 +266,7 @@ def summarize(folds):
     samples = np.random.default_rng(SEED).integers(0, len(folds), (10000, len(folds)))
     macro = {}
     paired = {}
-    for mode in MODES:
+    for mode in folds[0]["methods"]:
         macro[mode] = {}
         for name in names:
             vals = [fold["methods"][mode][name] for fold in folds]
@@ -260,7 +284,7 @@ def summarize(folds):
     return dict(macro=macro, fusion_minus_landmarks=paired)
 
 
-def run(tracks, out, mirror=None):
+def run(tracks, out, mirror=None, *, extract_views=None):
     torch.set_num_threads(1)
     out.mkdir(exist_ok=True, parents=True)
     manifest = json.loads((tracks / "manifest.json").read_text())
@@ -271,6 +295,7 @@ def run(tracks, out, mirror=None):
     groups = {}
     raw = {}
     audit = {}
+    views = {}
     cache = out / "strips"
     cache.mkdir(exist_ok=True)
     test_people = {
@@ -292,10 +317,14 @@ def run(tracks, out, mirror=None):
         v = videos[n] = load_clip(tracks / f"{n}.npz")
         raw[n], error = strips(record, v, cache, mirror)
         audit[n] = dict(**candidates_audit(v, raw[n]), max_pts_error_frames=error)
+        if extract_views is not None:
+            data, audit[n]["mask"] = extract_views(record, v)
+            for mode, value in data.items():
+                views.setdefault(mode, {})[n] = value
         print(n, audit[n], flush=True)
     if len(groups) != 5 or len(videos) != 8:
         raise ValueError("Unexpected development split")
-    folds = evaluate(videos, raw, list(groups.values()), out)
+    folds = evaluate(videos, raw, list(groups.values()), out, views=views)
     save_json(
         out / "metrics.json",
         dict(
