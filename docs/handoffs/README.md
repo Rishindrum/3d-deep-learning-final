@@ -1,5 +1,7 @@
 # Research sprint · Which evidence makes a 3D correction worthwhile?
 
+For the current workstreams on real-video validation and contact refinement, see the [future work handoff](future_work.md).
+
 **This sprint tested whether seeing a target move helps recognize a real activation.** The [piano pilot](../pianovam_results.md) produced 868 false alarms, 598 more than 50 ms from any onset. The [synthetic study](../milestone_1_results.md) found better 3D poses when the solver always assumed contact, even though it misclassified every hover. We need an event detector and a way to handle its mistakes.
 
 | Owner | First result to bring back | What we learn |

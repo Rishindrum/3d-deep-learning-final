@@ -22,7 +22,41 @@ from typing_motion.metrics import evaluate, ranked, supported
 from typing_motion.model import Observation, Plane, Tracks, predict
 
 
-def run(data, records, calibration, estimates, output):
+def scale_to_marker_height(start, camera_center, heights):
+    """Use one positive scale per hand and frame, preserving its projection."""
+    rays = start.xyz - camera_center
+    vertical = rays[..., 2]
+    usable = start.visible & (np.abs(vertical) > 1e-3)
+    ratios = np.divide(
+        heights - camera_center[2], vertical, out=np.ones_like(vertical), where=usable
+    )
+    candidates = np.ma.array(ratios, mask=~usable | (ratios <= 0) | ~np.isfinite(ratios))
+    hand_scale = np.ma.median(candidates.reshape(-1, 2, 5), axis=2).filled(1.0)
+    scale = np.repeat(hand_scale, 5, axis=1)
+    scaled = camera_center + rays * scale[..., None]
+    return pose.PoseInput(np.where(start.visible[..., None], scaled, start.xyz), start.visible)
+
+
+def depth_error_components(start, rays, reference, events):
+    """Measure the part of the baseline error that moving on a ray can fix."""
+    frame, _, digit = pose.event_indices(events)
+    use = (digit >= 0) & (frame >= 0) & (frame < len(start.xyz))
+    frame, digit = frame[use], digit[use]
+    visible = reference.visible[frame, digit]
+    frame, digit = frame[visible], digit[visible]
+    directions = rays[frame, digit]
+    error = start.xyz[frame, digit] - reference.xyz[frame, digit]
+    parallel = np.einsum("ij,ij->i", error, directions)
+    perpendicular = np.linalg.norm(error - parallel[:, None] * directions, axis=1)
+    return dict(
+        events=len(frame),
+        parallel_median_mm=float(np.median(np.abs(parallel))),
+        perpendicular_median_mm=float(np.median(perpendicular)),
+        parallel_over_20_mm=int((np.abs(parallel) > 20).sum()),
+    )
+
+
+def run(data, records, calibration, estimates, output, *, height_audit=False):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     person = "005307"
@@ -87,6 +121,10 @@ def run(data, records, calibration, estimates, output):
         rays /= np.linalg.norm(rays, axis=-1, keepdims=True)
         inferred, _ = predict(tracks, detector)
         rows = ranked(inferred[METHOD])
+        corrected = refine_by_hand(start, rays, rows)
+        return tracks, input_pose, start, rays, rows, corrected
+
+    def refine_by_hand(start, rays, rows):
         lower = rows[rows[:, 0] >= broad["cutoff"]]
         weights = np.where(lower[:, 0] >= cutoff["cutoff"], 1.0, 0.25)
         corrected = start.xyz.copy()
@@ -107,7 +145,7 @@ def run(data, records, calibration, estimates, output):
                 rays=rays,
             )
             corrected[:, digits] = f[:, digits]
-        return tracks, input_pose, start, rays, rows, corrected
+        return corrected
 
     tracks, input_pose, start, rays, rows, corrected = estimate(camera)
     plane_tracks, _, _, _, plane_rows, plane_corrected = estimate(camera, plane_features=True)
@@ -121,6 +159,24 @@ def run(data, records, calibration, estimates, output):
     sized_tracks, _, sized_start, _, sized_rows, sized = estimate(
         camera * np.repeat(scale, 5)[None, :, None]
     )
+
+    height_methods = {}
+    if height_audit:
+        height_samples = np.concatenate(
+            [np.where(p.visible, p.xyz[..., 2], np.nan) for _, p, _ in development], axis=0
+        )
+        typical_heights = np.nanmedian(height_samples, axis=0)
+        for name, heights in (
+            ("fixed_height_scale", 20.0),
+            ("learned_height_scale", typical_heights),
+        ):
+            scaled = scale_to_marker_height(start, position, heights)
+            height_methods[name] = (scaled.xyz, start.xyz)
+            # Match the detector outputs before and after scaling to isolate the pose update.
+            height_methods[f"{name}_automatic"] = (
+                refine_by_hand(scaled, rays, plane_rows),
+                scaled.xyz,
+            )
 
     # Read this participant's log only after all automatic pose predictions.
     with np.load(records / "references" / f"{person}.npz") as f:
@@ -170,6 +226,7 @@ def run(data, records, calibration, estimates, output):
         calibrated_scale=(sized_start.xyz, sized_start.xyz),
         calibrated_scale_automatic=(sized, sized_start.xyz),
     )
+    methods.update(height_methods)
     scores = {}
     for name, (xyz, initial) in methods.items():
         score = pose.evaluate_pose(reference, xyz, initial, ref_events, plane.centers, offsets)
@@ -179,18 +236,23 @@ def run(data, records, calibration, estimates, output):
             np.linalg.norm(pixels(xyz) - pixels(initial), axis=2)[shared].max()
         )
         scores[name] = score
-    save(
-        output,
-        dict(
-            participant=person,
-            training=training,
-            activation=activation(tracks, rows),
-            keyboard_plane_activation=activation(plane_tracks, plane_rows),
-            scaled_activation=activation(sized_tracks, sized_rows),
-            hand_scale=scale.tolist(),
-            scores=scores,
-        ),
+    summary = dict(
+        participant=person,
+        training=training,
+        activation=activation(tracks, rows),
+        keyboard_plane_activation=activation(plane_tracks, plane_rows),
+        scaled_activation=activation(sized_tracks, sized_rows),
+        hand_scale=scale.tolist(),
+        scores=scores,
     )
+    if height_audit:
+        summary["height_audit"] = dict(
+            fixed_height_mm=20.0,
+            learned_heights_mm=typical_heights.tolist(),
+            baseline_error=depth_error_components(start, rays, reference, ref_events),
+        )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    save(output, summary)
     for name, score in scores.items():
         print(name, score)
 
@@ -205,6 +267,19 @@ if __name__ == "__main__":
     parser.add_argument(
         "--estimates", type=Path, default=ROOT / "runs/remaining/camera/video_pose.npz"
     )
-    parser.add_argument("--output", type=Path, default=ROOT / "runs/remaining/camera/metrics.json")
+    parser.add_argument(
+        "--height-audit",
+        action="store_true",
+        help="Include the exploratory object-height baselines",
+    )
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    run(args.data, args.records, args.calibration, args.estimates, args.output)
+    default_output = "height_audit.json" if args.height_audit else "metrics.json"
+    run(
+        args.data,
+        args.records,
+        args.calibration,
+        args.estimates,
+        args.output or ROOT / "runs/remaining/camera" / default_output,
+        height_audit=args.height_audit,
+    )
