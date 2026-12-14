@@ -16,6 +16,8 @@ Across 60 eligible onsets in a separate 20–35 s evaluation window, a conservat
 
 ## Next decision
 
+The follow-up fits camera and clock jointly and tests automatic event correction on the camera estimates. [Camera follow-up](heldout_and_sensor_evidence.md#real-video-and-metric-3d)
+
 Qualify multiple independently annotated motion frames before using camera results. Hold out dynamic marker clicks and compare a fixed offset with an affine clock fit on early development frames. Check identity swaps and verify that the median dynamic registration error is small relative to the pose improvement we want to measure. Then evaluate a stronger metric hand estimator against the same camera calibration and contact-aware refinement. The [typing pose study](typing_pose.md) is the measured-trajectory result available now.
 
 The SSD checkout contains the probe scripts and intermediate results under ignored `runs/typing_pose/`. The source video and model weights remain local.

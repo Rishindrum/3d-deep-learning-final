@@ -10,23 +10,25 @@ The same depth update can use a keyboard key or a guitar string as its contact t
 
 ## Controlled transfer
 
+**Correction to the initial run.** The original alternating split in commit f206bc0 placed all 50 keyboard hover observations into calibration. The updated split keeps replicas together and balances the 20-scene digit and contact cycle across partitions. Training now has 24 hovers and calibration has 26. The selected threshold is 0.15 and the update is entirely local to the proposed finger. All results below use this corrected split. The original run reported 28.41 mm on guitar and 2/3 correct real-frame readouts.
+
 We fit the ranker on 100 synthetic keyboard examples and chose its threshold and shared-versus-local motion fraction on 100 separate synthetic keyboard examples. We froze both before testing 800 cases each for keys, strings and buttons. Each family contains 300 contact scenes and 100 hover scenes, with two observations per scene. Both error conditions use the same held-out scenes. The mixed condition includes the original benchmark's depth, pose and object-placement errors. The depth-only condition uses exact image alignment by construction, so it tests the ambiguity the method can address most directly. Neither condition uses recorded guitar motion as 3D ground truth.
 
 | Mixed corruptions | Median active-tip error before → after | Pose changes, all cases |
 | --- | ---: | ---: |
-| Keyboard | 32.77 → 23.45 mm | 56.6% |
-| Guitar | 31.92 → 28.41 mm | 23.2% |
-| Buttons | 30.28 → 20.49 mm | 58.2% |
+| Keyboard | 32.77 → 26.30 mm | 86.5% |
+| Guitar | 31.92 → 28.78 mm | 46.8% |
+| Buttons | 30.28 → 22.88 mm | 80.9% |
 
-On guitar, the 3.51 mm reduction in the mixed condition had a scene-bootstrap 95% interval of 2.02–4.90 mm. For depth-only guitar errors, the median fell from 14.25 to 11.03 mm, a 3.22 mm reduction with an interval of 2.01–5.31 mm. The estimated pose can improve even when the selected action is wrong, so we scored both outcomes.
+On guitar, the 3.14 mm reduction in the mixed condition had a scene-bootstrap 95% interval of 1.55–4.27 mm. For depth-only guitar errors, the median fell from 14.25 to 12.31 mm, a 1.93 mm reduction with an interval of 1.16–3.80 mm. The estimated pose can improve even when the selected action is wrong, so we scored both outcomes.
 
 | Guitar, mixed corruptions | Median active-tip error | Correct finger + string + fret proposal | Correct common 3D readout | False contact on hovers | Contact tips worsened by >2 mm |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Unchanged pose + nearest projected finger and segment | 31.92 mm | 33.3% | 18.7% | 100% | 0.0% |
-| Always refine toward the nearest projected pair | 18.71 mm | 33.3% | 23.0% | 100% | 15.7% |
-| Always refine toward the learned pair | 18.19 mm | 35.5% | 24.7% | 100% | 15.2% |
-| Refine selectively with the frozen keyboard gate | 28.41 mm | 14.0% | 22.2% | 19.0% | 1.5% |
-| Refine using the known finger and segment | 10.96 mm | 100% | 37.2% | 0.0% | 2.5% |
+| Always refine toward the nearest projected pair | 20.46 mm | 33.3% | 22.0% | 100% | 2.0% |
+| Always refine toward the learned pair | 18.86 mm | 36.2% | 24.8% | 100% | 2.3% |
+| Refine selectively with the frozen keyboard gate | 28.78 mm | 20.2% | 21.3% | 42.0% | 0.3% |
+| Refine using the known finger and segment | 10.97 mm | 100% | 37.0% | 0.0% | 2.5% |
 
 The common 3D readout always selects the fingertip and segment with the smallest 3D gap, even in abstained cases. False contacts use the proposal, where the forced-contact controls return a pair for every hover. This explains how the selective method can improve the readout while losing proposal recall. A threshold learned on keys applies fewer corrections on strings. The categorical probabilities share mass across more candidates on guitar, where many nearby string segments can explain the same image. The results leave open how much of the coverage gap comes from the candidate count versus the geometries and errors themselves.
 
@@ -36,10 +38,10 @@ Among 600 activated guitar examples, 508 have more than one position compatible 
 
 | Guitar contacts with mixed corruptions | Correct finger + string + fret proposal | Median active-tip error | Contact tips worsened by >2 mm |
 | --- | ---: | ---: | ---: |
-| Known activation, ranked candidates | 35.5% | 25.16 mm | 4.3% |
-| Known activation and exact pitch, nearest projected pair and full update | 81.3% | 12.60 mm | 5.2% |
-| Known activation and exact pitch, ranked pair and probability-scaled update | 84.0% | 14.09 mm | 3.5% |
-| Known activation, wrong pitch and hard filtering | 0.0% | 20.49 mm | 14.0% |
+| Known activation, ranked candidates | 36.2% | 27.06 mm | 0.5% |
+| Known activation and exact pitch, nearest projected pair and full update | 81.3% | 13.73 mm | 1.8% |
+| Known activation and exact pitch, ranked pair and probability-scaled update | 84.7% | 14.92 mm | 1.2% |
+| Known activation, wrong pitch and hard filtering | 0.0% | 21.25 mm | 4.3% |
 
 The closest projected pair already captures most of the benefit of supplying the pitch and has lower median depth error in the mixed condition. Ranking plus scaling has lower harm here. Since both the ranking and update strength differ, this comparison cannot attribute the trade-off to either one alone. The pitch conditions use a synthetic isolated note and known activation. They establish what partial evidence can do and motivate soft pitch likelihoods and calibrated timing for recordings.
 
@@ -47,7 +49,7 @@ The closest projected pair already captures most of the benefit of supplying the
 
 We ran the frozen keyboard model on four tracked HaMeR frames and opened the visual reference labels after it produced all four predictions. Three frames have usable contact labels. They come from one recording and show the index finger on the high E string. The fourth frame has a tentative label and is kept out of the accuracy count.
 
-The same automatic nearest-3D readout moves from 0/3 on the unchanged estimates to 2/3 after selective refinement. The original nearest-2D proposal already gets 3/3, and the nearest-3D readout given the reference finger gets 3/3 both before and after. All three examples preserve the fingertip pixels to numerical precision. The distance between the reference fingertip and the estimated segment decreases, but the photos supply no independent 3D fingertip positions. The largest per-edge relative mesh-length changes are 21–34% across the three selective refinements, a reason to add a bone-length or pose-model constraint before making a full-hand quality claim.
+The same automatic nearest-3D readout moves from 0/3 on the unchanged estimates to 1/3 after selective refinement. The original nearest-2D proposal already gets 3/3, and the nearest-3D readout given the reference finger gets 3/3 both before and after. All three examples preserve the fingertip pixels to numerical precision. The distance between the reference fingertip and the estimated segment decreases, but the photos supply no independent 3D fingertip positions. The largest per-edge relative mesh-length changes are 13–25% across the three selective refinements, a reason to add a bone-length or pose-model constraint before making a full-hand quality claim.
 
 ## Real-data qualification
 

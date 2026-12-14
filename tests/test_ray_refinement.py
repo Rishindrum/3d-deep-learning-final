@@ -7,6 +7,7 @@ from scipy.optimize import minimize_scalar
 
 from handcontact.adapters import REAL, guitar
 from handcontact.geometry import InteractionObject, layout
+from handcontact.guitar_scale import refine_note
 from handcontact.ray_refinement import (
     CONTACT_SD_MM,
     DEPTH_SD_MM,
@@ -15,10 +16,11 @@ from handcontact.ray_refinement import (
     Hypotheses,
     closest_along_rays,
     describe,
+    depth_decision,
     leading_contact,
     update,
 )
-from scripts.run_guitar_transfer import OPEN_STRING_MIDI
+from scripts.run_guitar_transfer import OPEN_STRING_MIDI, training_scene
 
 
 class RayRefinementTests(unittest.TestCase):
@@ -63,6 +65,37 @@ class RayRefinementTests(unittest.TestCase):
         )
         np.testing.assert_array_equal(update(obs, hypotheses, FREE), obs.hand.vertices)
 
+    def test_uniform_refinement_preserves_projection_and_mesh_proportions(self):
+        obs = guitar(REAL[1])
+        fit = refine_note(obs)
+        self.assertNotEqual(fit.pair, FREE)
+        before = obs.hand.vertices
+        self.assertGreater(np.linalg.norm(fit.vertices - before), 1.0)
+        np.testing.assert_allclose(
+            obs.camera.project(fit.vertices),
+            obs.camera.project(before),
+            atol=1e-8,
+            rtol=0,
+        )
+        edges = obs.hand.faces[:, :2]
+        before_lengths = np.linalg.norm(
+            before[edges[:, 0]] - before[edges[:, 1]], axis=1
+        )
+        after_lengths = np.linalg.norm(
+            fit.vertices[edges[:, 0]] - fit.vertices[edges[:, 1]], axis=1
+        )
+        np.testing.assert_allclose(
+            after_lengths, before_lengths * fit.scale, atol=1e-10
+        )
+        i, j = fit.pair
+        old = obs.obj.distances(obs.hand.points)[i, j]
+        new = obs.obj.distances(fit.vertices[obs.hand.tips])[i, j]
+        self.assertLess(new, old)
+        obs.visible[:] = False
+        abstain = refine_note(obs)
+        self.assertEqual(abstain.pair, FREE)
+        np.testing.assert_array_equal(abstain.vertices, before)
+
     def test_shared_pitch_and_no_candidate(self):
         board = layout("guitar", np.zeros(3), np.eye(3))
         string, fret = np.asarray(board.labels).T
@@ -86,3 +119,25 @@ class RayRefinementTests(unittest.TestCase):
             ),
             (FREE, 0.0),
         )
+
+    def test_training_and_calibration_both_include_hovers(self):
+        # The generator uses every fifth scene for development.
+        strata = {True: [], False: []}
+        for scene in range(0, 500, 5):
+            strata[training_scene(f"keyboard-{scene:04d}")].append(scene // 5)
+        for indices in strata.values():
+            self.assertEqual(len(indices), 50)
+            self.assertIn(sum(i % 4 == 3 for i in indices), (12, 13))
+            self.assertEqual({i % 5 for i in indices if i % 4 == 3}, set(range(5)))
+
+    def test_agreement_changes_gain_at_equal_contact_confidence(self):
+        scores = np.array([[3.0], [3.0], [0.0]])
+        agree = depth_decision(Hypotheses(scores, np.array([[10.0, 10.0]])), np.ones(1))
+        conflict = depth_decision(
+            Hypotheses(scores, np.array([[10.0, -10.0]])), np.ones(1)
+        )
+        self.assertEqual(agree.probability, conflict.probability)
+        self.assertGreater(agree.gain_mm, 8)
+        self.assertLess(conflict.gain_mm, 0)
+        free = depth_decision(Hypotheses(-scores, np.array([[10.0, 10.0]])), np.ones(1))
+        self.assertLess(free.gain_mm, 0)

@@ -129,3 +129,43 @@ def update(obs, hypotheses, pair, probability=1.0, shared_fraction=0.0):
     return apply_shift(
         obs.hand, pair[0], hypotheses.shifts[pair] * probability, shared_fraction
     )
+
+
+@dataclass(frozen=True)
+class DepthDecision:
+    pair: tuple[int, int]
+    probability: float
+    median_mm: float
+    gain_mm: float
+
+
+def depth_decision(hypotheses, weights, *, log_prior=0.0):
+    """Rank an action and estimate shared depth separately.
+
+    The weighted median minimizes absolute shift error conditional on contact.
+    The gain score includes free motion as zero shift, so an uncertain action
+    can still justify correction if its alternatives imply similar depths.
+    """
+    scores = hypotheses.features @ weights
+    logits = scores[:-1].reshape(hypotheses.shifts.shape) + log_prior
+    if not np.isfinite(logits).any():
+        return DepthDecision(FREE, 0.0, 0.0, 0.0)
+    scores[:-1] = logits.ravel()
+    mass = np.exp(scores - logsumexp(scores))
+    shifts = hypotheses.shifts.ravel()
+    order = np.argsort(shifts)
+    cumulative = np.cumsum(mass[order])
+    mid = np.searchsorted(cumulative, cumulative[-1] / 2)
+    step = shifts[order[mid]]
+    gain = mass[:-1] @ (np.abs(shifts) - np.abs(shifts - step)) - mass[-1] * abs(step)
+    top = int(np.argmax(scores[:-1]))
+    return DepthDecision(
+        hypotheses.pair(top), float(mass[top]), float(step), float(gain)
+    )
+
+
+def support_prior(obs, tolerance_mm=10.0):
+    """Penalize contacts that would leave other fingertips below the target plane."""
+    normal = obs.obj.axes[0, 2]
+    heights = (obs.hand.points - obs.obj.centers[0]) @ normal
+    return -((heights - heights.min()) / tolerance_mm)[:, None]
